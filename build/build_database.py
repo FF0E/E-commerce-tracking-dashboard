@@ -3,6 +3,7 @@
 import argparse
 import datetime as dt
 import getpass
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -17,7 +18,11 @@ EXPECTED = [
     'database/01_schema/010_reference_tables.sql',
     'database/01_schema/020_core_tables.sql',
     'database/01_schema/030_relationship_tables.sql',
+    'database/01_schema/040_metadata_tables.sql',
+    'database/01_schema/050_audit_configuration.sql',
+    'database/01_schema/060_history_tables.py',
     'database/02_programmability/010_views.sql',
+    'database/02_programmability/020_functions.sql',
     'database/02_programmability/030_procedures.sql',
     'database/02_programmability/040_triggers.sql',
     'database/03_security/010_grants.sql',
@@ -86,14 +91,16 @@ def main():
         app_password = os.environ.get('DB_APP_PASSWORD') or getpass.getpass('New MySQL application account password: ')
         admin_login_password = os.environ.get('APP_ADMIN_PASSWORD') or getpass.getpass('Initial dashboard administrator password: ')
         demo_password = os.environ.get('DEMO_PASSWORD') or getpass.getpass('Fictional staff/customer password: ')
-        if not all((app_password,admin_login_password,demo_password)):
+        etl_password = os.environ.get('DB_ETL_PASSWORD') or getpass.getpass('New MySQL warehouse sweep account password: ')
+        if not all((app_password,admin_login_password,demo_password,etl_password)):
             raise ValueError('New account passwords must not be empty.')
-        secrets.extend([admin_password,app_password,admin_login_password,demo_password])
+        secrets.extend([admin_password,app_password,admin_login_password,demo_password,etl_password])
         apphost = os.environ.get('DB_APP_HOST','localhost')
         if not re.fullmatch(r'[A-Za-z0-9_.:-]+', apphost):
             raise ValueError('DB_APP_HOST must be a specific hostname or IP address.')
         db = args.database
         definer,appuser,role = db+'_definer',db+'_app',db+'_app_runtime'
+        etluser,etlrole = db+'_etl',db+'_etl_reader'
         # A private MySQL option file keeps credentials out of command arguments.
         def option(value):
             return '"'+str(value).replace('\\','\\\\').replace('"','\\"').replace('\n','\\n').replace('\r','\\r')+'"'
@@ -147,24 +154,42 @@ def main():
                 path = repo/entry
                 if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(repo.resolve()):
                     raise RuntimeError('Invalid or missing manifest file: '+entry)
+            # Generator entries are loaded now, so a broken generator stops the build before any change.
+            generators = {}
+            for entry in entries:
+                if entry.endswith('.py'):
+                    spec = importlib.util.spec_from_file_location('generator_'+Path(entry).stem.replace('-','_'), repo/entry)
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    if not callable(getattr(module,'generate',None)):
+                        raise RuntimeError('Generator has no generate() function: '+entry)
+                    generators[entry] = module
             if sql(f"SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='{db}';",False)!='0':
                 raise RuntimeError('Database already exists. Choose a fresh database name; existing data was not changed.')
-            if sql(f"SELECT COUNT(*) FROM mysql.user WHERE User IN ('{definer}','{appuser}','{role}');",False)!='0':
+            if sql(f"SELECT COUNT(*) FROM mysql.user WHERE User IN ('{definer}','{appuser}','{role}','{etluser}','{etlrole}');",False)!='0':
                 raise RuntimeError('A generated MySQL identity already exists. Choose a fresh database name.')
             password_sql=app_password.replace('\\','\\\\').replace("'","''")
+            etl_password_sql=etl_password.replace('\\','\\\\').replace("'","''")
             values={'DB':db,'DEFINER':definer,'APP_USER':appuser,'APP_HOST':apphost,'RUNTIME_ROLE':role,
-                    'APP_PASSWORD_SQL':password_sql,
+                    'ETL_USER':etluser,'ETL_ROLE':etlrole,'VERSION_TAG':args.tag,'COMMIT_SHA':sha,
+                    'APP_PASSWORD_SQL':password_sql,'ETL_PASSWORD_SQL':etl_password_sql,
                     'ADMIN_HASH':generate_password_hash(admin_login_password,method='scrypt'),
                     'DEMO_HASH':generate_password_hash(demo_password,method='scrypt')}
-            secrets.extend([password_sql,values['ADMIN_HASH'],values['DEMO_HASH']])
+            secrets.extend([password_sql,etl_password_sql,values['ADMIN_HASH'],values['DEMO_HASH']])
             def render(text):
                 def token(match):
                     if match.group(1) not in values:
                         raise RuntimeError('Unknown SQL template token.')
                     return values[match.group(1)]
                 return re.sub(r'\{\{([A-Z_]+)\}\}',token,text)
-            # Resolve every template before the first database mutation.
-            scripts=[render((repo/x).read_text()) for x in entries]
+            # Resolve every template before the first database mutation. A generator's SQL depends on
+            # the objects created before it, so it is produced when its turn comes.
+            scripts=[None if x in generators else render((repo/x).read_text()) for x in entries]
+
+            def catalog(statement):
+                """Rows of a read-only catalog query, for generators. NULL becomes None."""
+                out=sql(statement)
+                return [[None if v=='NULL' else v for v in line.split('\t')] for line in out.splitlines()] if out else []
             build_ready=False
             for index,(entry,script) in enumerate(zip(entries,scripts)):
                 log('START '+entry)
@@ -174,6 +199,12 @@ def main():
                 if build_ready:
                     build_id=sql(start_log)
                 try:
+                    if entry in generators:
+                        script=generators[entry].generate(catalog,{k:values[k] for k in ('DB','DEFINER','RUNTIME_ROLE')})
+                        generated=work/'generated'/(Path(entry).stem+'.sql')
+                        generated.parent.mkdir(exist_ok=True)
+                        generated.write_text(script)
+                        log('Generated '+str(generated.relative_to(work))+' ('+str(script.count('\n'))+' lines)')
                     sql(script,use_db=index!=0,record=True)
                     if index==0:
                         build_ready=True
@@ -189,7 +220,8 @@ def main():
                     except Exception:
                         log('Database build logging unavailable; file log retained.')
                     raise
-            log('BUILD SUCCEEDED; application database user='+appuser+'; role='+role)
+            sql(f"INSERT INTO SchemaVersion(VersionTag,CommitSHA,RunID,AppliedAt,Description) VALUES('{args.tag}','{sha}','{run}',UTC_TIMESTAMP(6),'Fresh build from release tag');")
+            log('BUILD SUCCEEDED; application database user='+appuser+'; role='+role+'; warehouse user='+etluser)
             log('Log file: '+str(logfile))
     except Exception as exc:
         log('BUILD FAILED: '+str(exc))

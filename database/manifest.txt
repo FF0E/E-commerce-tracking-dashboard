@@ -1,9 +1,14 @@
 # Authoritative dependency order. Paths are relative to the repository root.
+# A .py entry is a generator: the build runs it against the live catalog and executes the SQL it returns.
 database/00_create_database.sql
 database/01_schema/010_reference_tables.sql
 database/01_schema/020_core_tables.sql
 database/01_schema/030_relationship_tables.sql
+database/01_schema/040_metadata_tables.sql
+database/01_schema/050_audit_configuration.sql
+database/01_schema/060_history_tables.py
 database/02_programmability/010_views.sql
+database/02_programmability/020_functions.sql
 database/02_programmability/030_procedures.sql
 database/02_programmability/040_triggers.sql
 database/03_security/010_grants.sql

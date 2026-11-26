@@ -17,7 +17,7 @@ def main():
     p.add_argument('--disposable-db',required=True)
     a=p.parse_args()
     env=os.environ.copy()
-    for key,prompt in [('DB_ADMIN_PASSWORD','MySQL build password'),('DB_APP_PASSWORD','MySQL application password'),('APP_ADMIN_PASSWORD','Dashboard administrator password'),('DEMO_PASSWORD','Fictional account password')]:
+    for key,prompt in [('DB_ADMIN_PASSWORD','MySQL build password'),('DB_APP_PASSWORD','MySQL application password'),('DB_ETL_PASSWORD','MySQL warehouse sweep password'),('APP_ADMIN_PASSWORD','Dashboard administrator password'),('DEMO_PASSWORD','Fictional account password')]:
         if key not in env: env[key]=getpass.getpass(prompt+': ')
     host=env.get('DB_HOST','127.0.0.1')
     settings=dict(host=host,port=int(env.get('DB_PORT','3306')),user=env.get('DB_ADMIN_USER','root'),password=env['DB_ADMIN_PASSWORD'],autocommit=True)
@@ -50,16 +50,16 @@ def main():
             if len(new_logs)!=1: raise AssertionError('Expected one build log')
             log_text=new_logs.pop().read_text()
             if needle not in log_text: raise AssertionError('Failure diagnostic missing from file log')
-            for key in ('DB_ADMIN_PASSWORD','DB_APP_PASSWORD','APP_ADMIN_PASSWORD','DEMO_PASSWORD'):
+            for key in ('DB_ADMIN_PASSWORD','DB_APP_PASSWORD','DB_ETL_PASSWORD','APP_ADMIN_PASSWORD','DEMO_PASSWORD'):
                 if env[key] and env[key] in r.stdout+r.stderr+log_text: raise AssertionError('Secret appeared in build output')
             passed+=1;print('PASS '+label)
         def fresh(): return 'bt_'+uuid.uuid4().hex[:12]
         def absent(db):
             if scalar('SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name=%s',(db,)):
                 raise AssertionError('Invalid build changed the database')
-        before=scalar(f'SELECT COUNT(*) FROM `{a.disposable_db}`.AuditLog')
+        before=scalar(f'SELECT COUNT(*) FROM `{a.disposable_db}`.OrderHeaderHistory')
         expect_failure(a.tag,a.disposable_db,'T-48 existing database protected','Database already exists')
-        if scalar(f'SELECT COUNT(*) FROM `{a.disposable_db}`.AuditLog')!=before:
+        if scalar(f'SELECT COUNT(*) FROM `{a.disposable_db}`.OrderHeaderHistory')!=before:
             raise AssertionError('Existing database changed')
         git('tag','-am','Additional label on the same commit','alias-'+uuid.uuid4().hex[:8])
         expect_failure(a.tag,a.disposable_db,'T-48 requested tag accepted among aliases','Database already exists')
@@ -75,6 +75,11 @@ def main():
         (repo/'database/01_schema/010_reference_tables.sql').unlink()
         git('add','.');git('commit','-qm','Missing script fixture');git('tag','bad-missing-script')
         db=fresh();expect_failure('bad-missing-script',db,'T-48 missing script','Invalid or missing manifest file');absent(db)
+        git('checkout','--quiet','--detach','refs/tags/'+a.tag)
+        generator=repo/'database/01_schema/060_history_tables.py'
+        generator.write_text(generator.read_text()+"\nraise RuntimeError('generator fixture failure')\n")
+        git('add','.');git('commit','-qm','Broken generator fixture');git('tag','bad-generator')
+        db=fresh();expect_failure('bad-generator',db,'T-48 broken generator stops the build before any change','generator fixture failure');absent(db)
         git('checkout','--quiet','--detach','refs/tags/'+a.tag)
         script=repo/'database/01_schema/010_reference_tables.sql'
         script.write_text(script.read_text()+"\nSIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='validation:test_failure';\n")
