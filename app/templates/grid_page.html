@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block page_data %}data-grid="{{ grid }}"{% endblock %}
+{% block intro %}<p>{{ intro }}</p>{% endblock %}
+{% block content %}<div id="grid"></div>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/grid_page.js') }}"></script>{% endblock %}

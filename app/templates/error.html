@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <p><strong>{{ info.message }}</strong></p>
+  <p class="muted">{{ info.action }}</p>
+  <p class="small muted">Error class {{ info['class'] }} · code {{ info.code }} · reference {{ reference }}</p>
+  <p><a href="/">Back to the start page</a></p>
+</div>
+{% endblock %}
+{% block anonymous %}
+<div class="login card">
+  <p><strong>{{ info.message }}</strong></p>
+  <p class="muted">{{ info.action }}</p>
+  <p class="small muted">Reference {{ reference }}</p>
+  <p><a href="/login">Sign in</a></p>
+</div>
+{% endblock %}

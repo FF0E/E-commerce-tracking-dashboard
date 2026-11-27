@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block intro %}<p>Select a product to add it to your order. Prices are confirmed by the database when the order is accepted.</p>{% endblock %}
+{% block content %}
+<div class="split">
+  <div id="grid"></div>
+  <div class="cards">
+    <div class="card"><h2>Your order</h2><div id="cart"></div></div>
+    <div class="card"><h2>Delivery details</h2><div id="delivery"></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/catalog.js') }}"></script>{% endblock %}

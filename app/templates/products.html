@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block intro %}<p>Select a product to see its stock and recent adjustments. Forms are generated from their field metadata.</p>{% endblock %}
+{% block head_actions %}<button type="button" class="primary" id="new-product" hidden>New product</button>{% endblock %}
+{% block content %}
+<div class="split wide-grid">
+  <div id="grid"></div>
+  <div class="card" id="detail"><p class="muted">Select a product.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/products.js') }}"></script>{% endblock %}

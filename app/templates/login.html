@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block anonymous %}
+<div class="login card">
+  <h1>Sign in</h1>
+  <p class="muted">E-commerce Order Tracking Dashboard</p>
+  {% if error %}<div class="callout" role="alert">{{ error }}</div>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Login name<input name="login" autocomplete="username" required maxlength="100" autofocus></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+  <p class="muted small">Passwords are checked against salted scrypt hashes. After sign-in the database issues a session and resolves who you are on every request.</p>
+</div>
+{% endblock %}

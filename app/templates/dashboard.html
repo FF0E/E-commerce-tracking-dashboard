@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block intro %}<p>Daily operational metrics, live from the operational database. Every number links to the records behind it.</p>{% endblock %}
+{% block content %}
+<form class="filters" id="dashboard-filters">
+  <label>Day (UTC)<input type="date" name="date" id="day"></label>
+  <div class="actions">
+    <button type="button" data-shift="0">Today</button>
+    <button type="button" data-shift="-1">Previous day</button>
+    <button type="button" data-shift="1">Next day</button>
+    <button type="button" id="refresh">Refresh</button>
+  </div>
+  <span class="muted small" id="as-of"></span>
+</form>
+<div class="tiles" id="tiles"></div>
+<div class="cards">
+  <div class="card">
+    <div class="card-head"><h2>Orders per day, last 30 days</h2><span class="subtle">Select a column to see that day</span></div>
+    <div id="trend"></div>
+  </div>
+  <div class="cards two">
+    <div class="card"><div class="card-head"><h2 id="category-title">Order value by category</h2></div><div id="categories"></div></div>
+    <div class="card"><div class="card-head"><h2 id="region-title">Top states by order value</h2></div><div id="regions"></div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2 id="status-title">Orders placed by current status</h2></div><div id="statuses"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

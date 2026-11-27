@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block intro %}<p>The data the screens and rules are generated from. Changing a row here changes the application on the next page load, with no code change.</p>{% endblock %}
+{% block content %}
+<div class="tabs" id="tabs"></div>
+<div class="card" id="panel"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/metadata.js') }}"></script>{% endblock %}

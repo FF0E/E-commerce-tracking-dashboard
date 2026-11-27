@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ title }} · Order Tracking</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% if user %}
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">Order Tracking<span>E-commerce dashboard</span></div>
+    <nav class="nav" aria-label="Main">
+      {% for item in navigation %}<a href="{{ item.url }}"{% if item.active %} class="active" aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
+    </nav>
+    <div class="who">
+      <strong>{{ user.name }}</strong>
+      <span class="muted">{{ user.login }} · {{ user.role_name }}</span>
+      <form method="post" action="{{ url_for('pages.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main" id="page" {% block page_data %}{% endblock %}>
+    <div class="page-head">
+      <div><h1>{{ title }}</h1>{% block intro %}{% endblock %}</div>
+      <div class="actions">{% block head_actions %}{% endblock %}</div>
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+{% block anonymous %}{% endblock %}
+{% endif %}
+<div class="messages" id="messages" aria-live="polite"></div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

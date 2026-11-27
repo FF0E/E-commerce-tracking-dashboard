@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block intro %}<p>Accounts and their fixed roles. Deactivating an account signs it out everywhere at once.</p>{% endblock %}
+{% block head_actions %}<button type="button" class="primary" id="new-account" hidden>New account</button>{% endblock %}
+{% block content %}
+<div class="split wide-grid">
+  <div id="grid"></div>
+  <div class="card" id="detail"><p class="muted">Select an account.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/accounts.js') }}"></script>{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block page_data %}data-order="{{ order_id }}"{% endblock %}
+{% block intro %}<p id="order-intro">Loading…</p>{% endblock %}
+{% block content %}
+<div class="split">
+  <div class="cards">
+    <div class="card" id="summary"></div>
+    <div class="card"><h2>Lines</h2><div id="lines"></div></div>
+    <div class="card" id="shipment"></div>
+    <div class="card"><h2>Actions</h2><p class="muted small">The actions offered here are the workflow transitions allowed for this status and your role. Each form is generated from its field metadata.</p><div class="actions" id="actions"></div></div>
+  </div>
+  <div class="cards">
+    <div class="card"><h2>Status timeline</h2><div id="timeline"></div></div>
+  </div>
+</div>
+<div class="card spaced" id="events-card" hidden><div class="card-head"><h2>Audit events</h2><a id="audit-link" class="small" hidden>Open in audit trail</a></div><div id="events"></div></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/order.js') }}"></script>{% endblock %}

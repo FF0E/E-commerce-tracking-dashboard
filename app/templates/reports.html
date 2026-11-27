@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block intro %}<p>The warehouse is loaded from the operational database by intraday sweeps. The reports below read the reporting database that Power BI would import; the monthly sales report reads the operational database directly.</p>{% endblock %}
+{% block content %}
+<div class="cards">
+  <div class="card" id="warehouse"><p class="muted">Loading warehouse status…</p></div>
+  <div class="cards two">
+    <div class="card"><h2>Revenue by region, per quarter</h2><div id="revenue-chart"></div></div>
+    <div class="card"><h2>Profit by region, per quarter</h2><div id="profit-chart"></div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2>Quarterly revenue and profit by region</h2><span class="subtle" id="as-of"></span></div><div id="quarterly"></div></div>
+  <div class="cards two">
+    <div class="card"><h2 id="top-title">Top products in the latest complete quarter</h2><div id="top-products"></div></div>
+    <div class="card"><h2>How the fact table is stored</h2><p class="muted small">DuckDB stores each column separately and compresses it, which is why scans of a few columns stay fast.</p><div id="storage"></div></div>
+  </div>
+  <div class="card">
+    <h2>Monthly shipped sales from the operational database (RQ-03)</h2>
+    <form class="filters" id="monthly-form">
+      <label>From<input type="date" name="start" required></label>
+      <label>To<input type="date" name="end" required></label>
+      <div class="actions"><button type="submit" class="primary">Run report</button></div>
+    </form>
+    <div id="monthly"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/reports.js') }}"></script>{% endblock %}
