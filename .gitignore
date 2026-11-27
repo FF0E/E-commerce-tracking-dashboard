@@ -3,3 +3,5 @@ __pycache__/
 build/config.env
 .build-work/
 *.log
+# Warehouse files and landing extracts are rebuilt by the sweep; they never go into Git.
+warehouse/data/
