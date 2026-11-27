@@ -4,7 +4,7 @@
 
 ## Purpose and notation
 
-The ERD models 10 entities in one MySQL database. Tables show attributes, data types, underlined primary keys (PK), and foreign keys (FK). Named diamonds are used to identify relationships. The Crow's Foot symbols at the entity ends show the lowest and highest levels of participation. Double borders show a weak entity and its identifying relationship. The dashed oval is a derived attribute, and the bracket groups a composite attribute.
+The ERD models the tables of the operational MySQL database: the business tables, sessions and the failure log, the metadata tables, and `OrderHeaderHistory` as the example of the generated history tables. Tables show attributes, data types, underlined primary keys (PK), foreign keys (FK), and unique keys (UQ); "null" marks an optional column. The Crow's Foot symbols at the entity ends show the lowest and highest levels of participation. Double borders show a weak entity. A dashed line is a logical link without a foreign key. The warehouse and reporting databases are in [WarehouseERD.md](WarehouseERD.md).
 
 ## Relationships
 
@@ -18,14 +18,22 @@ The ERD models 10 entities in one MySQL database. Tables show attributes, data t
 | OrderHeader | OrderLine | 1..* | 1 |
 | Product | OrderLine | 0..* | 1 |
 | Product | Inventory | 1 | 1 |
-| UserAccount | AuditLog | 0..* | 1 |
-| OrderHeader | AuditLog | 1..* | 0..1 |
+| Product | StockAdjustment | 0..* | 1 |
+| UserAccount | StockAdjustment | 0..* | 1 |
+| UserAccount | AppSession | 0..* | 1 |
+| UserAccount | RejectedOperation | 0..* | 0..1 |
+| Role | RoleEntitlement | 0..* | 1 |
+| Role | WorkflowTransition | 0..* | 1 |
+| OrderStatus | WorkflowTransition (from and to status) | 0..* | 1 |
+| AuditedTable | AuditExcludedColumn | 0..* | 1 |
+| Each audited table | Its history table | 1..* | Logical link, no FK |
 
 ## Keys and participation rules
 
-- `Role` and `OrderStatus` are fixed lookup tables.
+- `Role` and `OrderStatus` are lookup tables. Other coded values (categories, carriers, countries, states) are rows of `IndicatorValue`, validated by the procedures and forms rather than by foreign keys, so a new code is a single INSERT.
 - The `OrderLine` is the weak associative entity that resolves the many-to-many relationship between the OrderHeader and the Product. Its primary key is OrderID and LineNumber; LineNumber is the partial key. The UNIQUE index on `(OrderID, ProductID)` makes sure that each product appears on only one line per order.
 - The `Customer,` `Shipment,` and `Inventory` use the same parent keys. A CUSTOMER account has one customer profile. Other roles have none. An order has a shipment only when its status is SHIPPED. Each product has one inventory row.
-- Each order that is accepted has at least one line and its required audit rows. Audit rows for operations that are not related to orders have a NULL OrderID. The system enforces required child rows and role/status conditions within the business transaction.
+- Each order that is accepted has at least one line and its first history version. The system enforces required child rows and role/status conditions within the business transaction.
+- Each audited table listed in `AuditedTable` has a generated history table with the same columns (minus excluded ones such as the password hash), `HistoryID` as its key, `PrevHistoryID` pointing to the previous version, the validity period (`ValidFrom`, `ValidTo`), and who, which system, from where, and why. History tables have no foreign keys, so versions survive deletes, and triggers keep them append-only.
 - Submission references are unique within each customer, and stock adjustment references are unique within the acting account. Each of these fields, `LoginName` and `ProductCode`, is unique.
-- The `OrderValue` is calculated by adding up the `Quantity` times the `AcceptedUnitPrice` for each line on an order. The `Delivery Address` field groups together the following information: street address, city, region, postal code, and country. Neither label adds a stored column. Each order has a list of products, which are shown in order lines. Historical orders show the current product name while keeping the accepted prices and delivery details the same.
+- The order value is calculated by adding up the `Quantity` times the `AcceptedUnitPrice` for each line on an order (the views `v_order_value` and `v_order_summary`, which also give the cost from `AcceptedUnitCost`). The delivery address groups together the following information: street address, city, region, postal code, and country. Neither adds a stored column. Each order has a list of products, which are shown in order lines. Historical orders show the current product name while keeping the accepted prices and delivery details the same.

@@ -7,8 +7,8 @@
 | Project title | E-commerce Order Tracking Dashboard |
 | Prepared by | Bernardo Xie He & Henry Zhou |
 | Course | 01:198:437:01 |
-| Date | October 19, 2026 |
-| Version | 1.7 |
+| Date | November 26, 2026 |
+| Version | 1.8 |
 | Repository | https://github.com/annberjin/E-commerce-tracking-dashboard |
 
 ## 2. Business Problem and Project Purpose
@@ -21,7 +21,7 @@ The project models an online retailer that stores order and inventory records in
 
 The E-commerce Order Tracking Dashboard will provide a relational database system for managing orders, inventory, shipment information, user access, audit history, and sales reports. Customers will place and track their own orders. Staff will maintain products and inventory and process orders and shipments. Administrators will manage accounts and review sales and audit information.
 
-The system will enforce stock availability, permitted status changes, and role-based access. It will preserve transaction history and support recovery after database interruption. A web dashboard will provide access to the authorized functions and reports.
+The system will enforce stock availability, permitted status changes, and role-based access. It will preserve transaction history and support recovery after database interruption. A web dashboard will provide access to the authorized functions and reports. A separate data warehouse, loaded from the operational database during the day, will feed a reporting database for Power BI.
 
 ## 3. Scope
 
@@ -33,13 +33,17 @@ The system will enforce stock availability, permitted status changes, and role-b
 - Shipment records and tracking information.
 - Audit history and operational and sales reports.
 - Transaction integrity, recovery, and backup.
-- A basic web dashboard.
+- A web dashboard with daily metrics, drill-down grids, and an audit trail screen.
+- Screens, validation rules, and the order workflow driven by metadata tables.
+- A data warehouse loaded intraday from the operational database, and a reporting database for Power BI.
+- Generated sample data at a realistic volume.
 
 ### 3.2 Out of Scope
 
 - Live payment processing.
 - Automatic shipping carrier integration.
 - Returns and refund processing.
+- A live Power BI service. The Power BI import is simulated by running the report queries against the reporting database.
 
 ## 4. Stakeholders and User Roles
 
@@ -61,6 +65,9 @@ The system will enforce stock availability, permitted status changes, and role-b
 | Create accounts/profiles, update account details, activate/deactivate accounts | No | No | Yes |
 | View low-stock list | No | Yes | Yes |
 | View monthly sales summary and full audit history | No | No | Yes |
+| View the daily metrics dashboard and drill into the order grids | No | Yes | Yes |
+| Review rejected operations and the metadata tables | No | No | Yes |
+| Run a warehouse sweep and view the warehouse reports | No | No | Yes |
 | Delete orders or alter/delete existing audit entries | No | No | No |
 
 ## 5. Functional Requirements
@@ -80,14 +87,21 @@ The system will enforce stock availability, permitted status changes, and role-b
 | FR-11 | The system will allow staff to correct the carrier/tracking details of a shipped order with an explanation and previous/new audit values. The order, items, address, and dispatch time will not change. | Staff |
 | FR-12 | The system must commit each business operation and its required audit records together or roll back all of that operation’s changes. | System |
 | FR-13 | The system will prevent duplicate orders and stock updates on retries. It will also reject changes that would result in overselling inventory, losing a stock update, creating a second shipment, or both shipping and canceling an order. | System |
-| FR-14 | The system will audit the events and content defined in Section 9, as well as preserve an order's status history. | System |
-| FR-15 | The system shall let an Administrator retrieve the audit history of a selected order or other affected record using RQ-04. | Administrator |
+| FR-14 | The system will audit the events and content defined in Section 9, as well as preserve an order's status history. Each audited table has its own history table that keeps every version of every row with its validity period. | System |
+| FR-15 | The system shall let an Administrator retrieve the audit history of a selected order or other affected record using RQ-04, including the whole record as it was at a chosen time. | Administrator |
 | FR-16 | The system will provide the monthly summary of shipped merchandise defined in RQ-03. | Administrator |
 | FR-17 | The system will provide the low-stock list defined in RQ-02. | Staff, Administrator |
 | FR-18 | The system will provide an online interface for authorized operations and reports. This interface will include confirmation messages for successful operations and clear validation or service unavailability messages. | All roles |
 | FR-19 | Following an unexpected database shutdown or power outage, the system will preserve committed business transactions and audit records, and eliminate the effects of incomplete transactions under Section 9.3. | System |
 | FR-20 | The system shall accurately report database unavailability and unconfirmed transaction results. After reconnection, authorized users shall be able to view saved results and retry without creating duplicate orders, stock, or shipments. | All roles |
 | FR-21 | An authorized maintainer shall be able to create a consistent backup of the schema, business data, and audit history, store a protected copy separately, and verify restoration into an empty database under Section 9.3. | Authorized maintainer |
+| FR-22 | The system will show the daily operational metrics for a chosen UTC day (orders placed, shipped, and cancelled with their value, profit, and units; open orders by status; low-stock products), each compared with the same day a week earlier (RQ-05). | Staff, Administrator |
+| FR-23 | Each dashboard figure will open a grid of the records behind it. Grids load one page at a time as the user scrolls, never the whole table, and show the total from a separate request. Customers only receive their own rows. | All roles |
+| FR-24 | Forms, their fields and validation rules, and the coded lists that fill them will come from metadata tables (`FormField`, `IndicatorValue`). The same rules apply in the browser, the backend, and the database, and a new coded value is a single INSERT. | System |
+| FR-25 | The order actions offered to each role at each status, and the form each action needs, will come from the workflow metadata (`WorkflowTransition`). Any other status change is rejected. | System |
+| FR-26 | A separate columnar warehouse will be loaded from the operational history tables in intraday sweeps. Each sweep reads only the changes since the last successful sweep, in one consistent snapshot, merges them so a repeated sweep changes nothing, and reconciles shipped orders and revenue with the operational database. | System, Administrator |
+| FR-27 | Each sweep will publish a reporting database (a star schema with quarterly and monthly aggregates) that Power BI would import, stamped with the time its data is as of. The Power BI pull is simulated with the report queries in RQ-06. | Administrator |
+| FR-28 | The project will include a reproducible generator for 18 months of sample activity (120,000 orders) and an intraday activity simulator, so paging, filtering, drill-down, aggregation, and performance can be shown at a realistic volume. | Authorized maintainer |
 
 ## 6. Transaction Flows and Use Cases
 
@@ -142,6 +156,22 @@ Exceptions: An unauthorized user, missing reason, "Shipped/Cancelled" status, or
 
 Postcondition: OrderHeader is marked Cancelled. Its OrderLine records remain unchanged as historical details, the inventory is restored once, and the history remains readable.
 
+### UC-04 Load the Warehouse and Read the Reports
+
+Actor/Trigger: Administrator starts a sweep from the reports page, or the scheduled sweep runs.
+Preconditions: The warehouse's read-only database account can read the history tables.
+Related requirements: FR-26 and FR-27.
+
+1. Open one consistent, read-only snapshot of the operational database and take the database time as the sweep's upper bound.
+2. For each source table, extract the history versions written since the last successful sweep (with a short lookback), land them as files, and load them into staging.
+3. Merge the newest version of each order, line, and shipment into the warehouse, add new product and customer versions, reconcile shipped orders and revenue with the same snapshot, and move the watermarks forward, all in one transaction.
+4. Rebuild the reporting database and record the time its data is as of.
+5. The administrator reads quarterly revenue and profit by region and the other reports.
+
+Exceptions: If any step before the commit fails, the warehouse changes roll back, the watermarks stay where they were, the sweep is logged as failed, and the reports keep the last good data. The next sweep picks up everything the failed one missed.
+
+Postcondition: The reports show the data as of the sweep's upper bound. Repeating a sweep with no new changes changes nothing.
+
 ## 7. Data Requirements
 
 | Data Subject | Required Information and Relationship |
@@ -149,19 +179,23 @@ Postcondition: OrderHeader is marked Cancelled. Its OrderLine records remain unc
 | UserAccount | Each account has a unique login, a display name that need not be unique, one assigned role, protected authentication information, and an active state. A customer-role account has exactly one customer profile; staff and administrator accounts have none. |
 | Role | There are three fixed role codes and their meanings. One role can belong to multiple accounts, but each account has only one role. |
 | Customer | Name and contact email. Each customer belongs to exactly one customer account. A customer can have zero or more orders. |
-| Product | Each product has a unique code, name, current unit price, and active state. One product can appear on multiple order lines. |
+| Product | Each product has a unique code, name, category, current unit price, current unit cost, and active state. One product can appear on multiple order lines. |
 | Inventory | Available quantity and low-stock threshold. There is exactly one record per product. |
 | OrderHeader | Each order has a unique order reference, customer submission reference, submission time, current status, recipient/address snapshot, and, when applicable, cancellation reason and time. Each order belongs to one customer. |
-| OrderLine | Parent order, line number, product, quantity, and accepted unit price. Each line belongs to one order and one product. |
+| OrderLine | Parent order, line number, product, quantity, accepted unit price, and accepted unit cost. Each line belongs to one order and one product. |
 | OrderStatus | Fixed Pending, Ready to Ship, Shipped, and Cancelled codes and meanings; each order has one current status. |
 | Shipment | Parent order, carrier, tracking number, and dispatch time. Each shipment belongs to one order, and each order has either zero or one shipment. |
-| AuditLog | Each event has a unique audit identifier, actor, event type, time, affected entity and record identifier, and context reference. Previous/new values are retained where meaningful, and reasons are required for the events specified in Section 9.2. Stock adjustments also retain their adjustment reference, unique within the initiating staff account under BR-16. Order events link back to their respective orders. |
+| History tables (replacing AuditLog) | Each audited table has a history table with the same columns, generated by the build. Each version keeps the row's values, the period it was valid, the change type, the person, the database account that made the change, the change source, the context reference, and the reason. Secrets such as the password hash are not copied. |
+| StockAdjustment | Each manual adjustment keeps the product, the staff account, the change, the quantities before and after, the reason, the time, and the adjustment reference, unique within the initiating staff account under BR-16. |
+| AppSession and RejectedOperation | A sign-in session issued by the database (a hash of its token, the account, expiry, and closing). The protected failure log: each rejected or failed operation with its time, operation, account if known, error, and context reference. |
+| Metadata tables | `IndicatorValue` (coded lists), `WorkflowTransition` (actions per status and role), `FormField` (form fields and their rules), `RoleEntitlement` (procedures, screens, and reports per role), `ErrorCatalog` (error class, status, message, and caller action), and `AuditedTable` (which tables have history). |
+| Warehouse and reporting data | Described in `docs/WarehouseERD.md`: staging copies of every extracted version, current orders, lines, and shipments, product and customer history, sweep control tables, and the reporting star schema with its aggregates. |
 
 An accepted order has at least one line. The OrderLine entity resolves the many-to-many relationship between orders and products. It is a weak entity identified by its parent order and a line number that is meaningful only within that order. The Account/Customer and Product/Inventory entities provide one-to-one relationships, while the Customer/Order entity provides a one-to-many relationship.
 
-The audit log will retain the order status timeline and manual stock adjustment history, as well as support authorized history queries.
+The history tables will retain the order status timeline and every stock change, as well as support authorized history queries.
 
-Required delivery data: recipient, street address, city/locality, postal code, and country; region/state is optional.
+Required delivery data: recipient, street address, city/locality, postal code, and country. The region/state is required and must be a listed code when the country has a region list (the United States does); otherwise it is optional.
 
 ## 8. Business Rules and Validation
 
@@ -171,11 +205,11 @@ Required delivery data: recipient, street address, city/locality, postal code, a
 | BR-02 | Protected actions require an active account with one permitted role assigned at the time the account is created. This role cannot be changed. Customer accounts require a linked profile. |
 | BR-03 | Each order contains one or more distinct products, each with a positive whole-number quantity. Each order has unique line numbers, and a product cannot appear twice in the same order. |
 | BR-04 | A new order requires active products and sufficient stock. The system uses the current prices of the products at the time of acceptance to calculate totals, and client-supplied values cannot override them. |
-| BR-05 | Prices are positive amounts in USD with a maximum of two decimal places. Line value is the quantity multiplied by the accepted unit price, and order value is the sum of the line values. Accepted prices are not affected by later product-price changes. |
+| BR-05 | Prices are positive amounts in USD with a maximum of two decimal places. Line value is the quantity multiplied by the accepted unit price, and order value is the sum of the line values. Accepted prices are not affected by later product-price changes. The product's current unit cost is copied onto each line at acceptance, and profit is the quantity multiplied by the accepted price minus the accepted cost. |
 | BR-06 | Stock and low-stock thresholds are nonnegative whole numbers. New products start with a stock value of zero. Manual adjustments require a change of a non-zero whole number and a reason. They must not produce negative stock and must retain the before and after values. |
 | BR-07 | Order acceptance deducts stock once, and an eligible cancellation restores it. Marking an order Ready to Ship, dispatching it, and correcting carrier/tracking details do not change stock. Available stock represents the quantity available for new orders after accepted, non-cancelled orders have been accounted for. It is not a separate physical on-hand count or reserved inventory balance. |
 | BR-08 | Acceptance is all-or-nothing across all product lines, stock changes, and required audit events. If one product is unavailable, the entire order is rejected. |
-| BR-09 | Only the following lifecycle transitions are permitted: "Shipped" and "Cancelled" have no outgoing status transitions. Unknown values, skipped stages, and backward moves are rejected. |
+| BR-09 | Only the following lifecycle transitions are permitted, as listed in the workflow metadata: "Shipped" and "Cancelled" have no outgoing status transitions. Unknown values, skipped stages, and backward moves are rejected. |
 | BR-10 | A shipment requires a "Ready to Ship" order, non-blank carrier/tracking details, and no existing shipment. Each order can have only one shipment. |
 | BR-11 | Only pending or ready-to-ship orders with no shipment and a reason can be canceled by staff. Keep the order and its lines, but never reopen or restore its stock again. |
 | BR-12 | The accepted customer, submission time, address, products, quantities, and prices are fixed. To correct an unshipped order, issue an eligible cancellation and create a new customer submission. |
@@ -215,7 +249,7 @@ Required delivery data: recipient, street address, city/locality, postal code, a
 
 Audit account/profile creation and updates, activation/deactivation, product creation, price/status/threshold changes, manual stock adjustments, order acceptance and deductions, readiness, cancellations and restorations, dispatch, and tracking corrections.
 
-Each successful event retains the identified actor, UTC timestamp, event type, affected record, shared transaction/context reference, and meaningful prior and new values. Reasons are required for adjustments, cancellations, and tracking corrections. Linked events allow reconstruction of an order's lifecycle and stock effects.
+Each successful event retains the identified actor, the database account that acted for them, UTC timestamp, event type, affected record, shared transaction/context reference, and meaningful prior and new values. The events are kept as row versions in one history table per audited table. Reasons are required for adjustments, cancellations, and tracking corrections. Linked events allow reconstruction of an order's lifecycle and stock effects.
 
 Successful audit events are committed with their business transactions. A required audit write failure causes a rollback. Known failures shall be recorded separately in a protected log after rollback when logging storage is available. Uncertain outcomes shall be labeled as unconfirmed. Unidentified actors in security failures shall be labeled as unknown.
 
@@ -242,7 +276,9 @@ Reports shall enforce role and ownership restrictions, display USD amounts to tw
 | RQ-01 | Order List and Tracking; Customer: owned orders. Staff/Administrator: all orders. | The list includes the order reference, submission time, status, and merchandise value. Staff and administrators can also see the customer reference and name. There is an optional status filter. Sort by submission time in descending order, then by order reference in descending order. Look up by order reference to see lines in line number order, current product names, accepted prices, quantities, address, status timeline, and carrier, tracking, and dispatch time, if present. Customers can also use their original submission reference to check an uncertain result. The customer timeline omits the internal actor and reason fields. |
 | RQ-02 | Low-Stock Report; Staff/Administrator. | Include active product code/name, available quantity, and threshold. Include stock at or below the threshold. Sort by quantity in ascending order, then by code in ascending order. |
 | RQ-03 | Monthly Sales Summary; Administrator. | For the selected UTC dispatch date range, group by year/month. Show the distinct order count and the total value of shipped merchandise. Sort by month in ascending order. Exclude unshipped and canceled orders, counting each order and its value only once. If there are no matches, there will be no monthly rows, and the overall count and value will be zero. |
-| RQ-04 | Audit History Report; Administrator. | The affected record, the optional actor, and the optional UTC date range can all be used as filters. For an order, include related stock and shipment events. Show the event type, actor, time, context, and reason, if applicable, as well as the previous and new values. Sort by time, then by audit identifier in ascending order. |
+| RQ-04 | Audit History Report; Administrator. | The affected record, the optional actor, and the optional UTC date range can all be used as filters. For an order, include related stock and shipment events. Show the event type, actor, time, context, and reason, if applicable, as well as the previous and new values. Sort by time, then by audit identifier in ascending order. The record can also be shown as it was at a chosen time. |
+| RQ-05 | Daily Dashboard; Staff/Administrator. | For a chosen UTC day: orders placed, shipped, and cancelled against the same day a week earlier; open orders by status; low-stock count; a 30-day trend; and the day's orders by status, category, and state. Each figure links to the matching grid. |
+| RQ-06 | Warehouse Reports (the Power BI pull); Administrator. | From the reporting database: quarterly revenue, cost, profit, and margin by region; quarterly revenue and profit by category; monthly revenue and profit; and the 10 most profitable products of the latest complete quarter, each with the time its data is as of. |
 
 ## 11. Assumptions and Constraints
 
@@ -251,13 +287,14 @@ Reports shall enforce role and ownership restrictions, display USD amounts to tw
 - One retailer has one inventory location. Prices and reports are in USD, and timestamps are in UTC.
 - Administrators set up accounts and customers place their own orders.
 - Shipment information is entered manually. The status is 'shipped' rather than 'confirmed delivery'.
-- The application separates backend responsibilities and uses one MySQL database.
+- The application separates backend responsibilities and uses one MySQL database for operations.
+- The warehouse is refreshed by intraday sweeps (on demand or on a schedule), and its reports state the time their data is as of.
 
 ### 11.2 Project Constraints
 
 | ID | Constraint |
 | --- | --- |
-| C-01 | Use MySQL with fictional data. In the README and TDD, document the server/client versions, prerequisites and configuration. |
+| C-01 | Use MySQL with fictional data, and a columnar database (DuckDB) for the warehouse and reporting databases. In the README and TDD, document the server/client versions, prerequisites and configuration. |
 | C-02 | Provide the FRD, TDD, ERD and schema scripts, as well as the repository build/initialisation script. Maintain the FRD and TDD in repository Markdown. For each diagram, include the .drawio source, .svg export and explanatory Markdown under the 'docs' folder. The data model shall depict the data requirements in Section 7 using meaningful entities, 3NF, one-to-one, one-to-many and many-to-many relationships, a weak entity, keys, cardinality and optionality. |
 | C-03 | Build from a verified Git tag and record its commit SHA. Use the 'build/', 'database/', and 'docs/' directories, as well as an ordered manifest for schema, programmability, security, seed data, and validation. Provide a Bash or PowerShell build script. Check the tools, configuration, connectivity and manifest contents before making any changes to the database. Require explicit authorisation before replacing an existing database. Stop on script or validation failure. Record the tag, commit and timestamps, as well as the script results and errors, in file logs and, where permitted, in a build-log table. Keep credentials out of source code and logs. |
 | C-04 | Show the transactions that were successful and those that were not, as well as the key/relationship/uniqueness/null/domain constraints, role and ownership controls, audit history, the trigger that makes an update and transaction rollback. Include joins, updates, subqueries, aggregates and exception handling. Provide realistic sample data, justified indexes and denormalised reporting views, as well as EXPLAIN evidence. Address batch, read, update, delete, high transaction volume and large extract workloads in the TDD. |
@@ -270,23 +307,37 @@ Reports shall enforce role and ownership restrictions, display USD amounts to tw
 | ID | Related Requirements | Data and Controls | Expected Outcome |
 | --- | --- | --- | --- |
 | AC-01 | FR-01, FR-02; BR-01, BR-02; SEC-01, SEC-03 | UserAccount, Role, Customer; authentication and permissions | The creation of valid accounts/profiles and account updates are audited. Duplicate logins, invalid roles and incomplete required data are rejected. Invalid credentials, inactive accounts and signed-out sessions cannot perform protected actions, nor can unauthorised roles. Deactivation blocks the next protected request. |
-| AC-02 | FR-03, FR-04; BR-01, BR-05, BR-06, BR-14, BR-16 | Product, Inventory, AuditLog; validation and adjustment references | Products start with a stock level of zero; only active products appear in the customer catalogue. Valid stock adjustments retain the quantities and reasons for the adjustment before and after. Invalid prices, quantities, duplicate product codes and adjustments that would make stock negative are rejected. Reusing a committed adjustment reference with matching content returns the original result without further stock changes or successful mutation audit events; changed content is rejected as a reference conflict. Deactivation retains historical records, and staff can retrieve their own adjustment results. |
+| AC-02 | FR-03, FR-04; BR-01, BR-05, BR-06, BR-14, BR-16 | Product, Inventory, StockAdjustment; validation and adjustment references | Products start with a stock level of zero; only active products appear in the customer catalogue. Valid stock adjustments retain the quantities and reasons for the adjustment before and after. Invalid prices, quantities, duplicate product codes and adjustments that would make stock negative are rejected. Reusing a committed adjustment reference with matching content returns the original result without further stock changes or successful mutation audit events; changed content is rejected as a reference conflict. Deactivation retains historical records, and staff can retrieve their own adjustment results. |
 | AC-03 | FR-05; UC-01; BR-03 through BR-08, BR-12 | OrderHeader, OrderLine, Product, Inventory; accepted prices and atomic writes | Ordering two items worth \$20 and one item worth \$15 creates one pending order worth \$55 and reduces stock by the accepted quantities. Orders containing empty lines, repeated products, missing delivery data, invalid quantities, inactive products or insufficient stock will fail without partial changes. Accepted prices are taken from the catalogue and later price/profile changes do not affect the order. |
 | AC-04 | FR-06, FR-07; RQ-01; SEC-02, SEC-03 | Customer, OrderHeader, OrderLine, Shipment; ownership and scoped queries | Customers can retrieve their own order details, timeline and tracking information. Altered identifiers do not expose the records or internal audit details of other customers. Staff can retrieve orders by reference and status. The returned fields and ordering match RQ-01. After a product is renamed, existing orders display its current name; accepted prices and quantities remain unchanged. |
-| AC-05 | FR-08, FR-10, FR-11; UC-02; BR-09, BR-10, BR-12, BR-13 | OrderStatus, OrderHeader, Shipment, AuditLog; permitted transitions | 'Pending' can become 'Ready to Ship', and then 'Shipped', provided that there is one complete shipment and the stock remains unchanged. Invalid transitions, missing tracking data and duplicate shipments will fail. If dispatch fails after readiness has committed, readiness and its history remain, with no shipment, Shipped status change or successful audit events from the failed dispatch; a separately committed cancellation remains canceled. Tracking corrections retain the original reason and values; accepted order facts and dispatch time remain unchanged. |
-| AC-06 | FR-09; UC-03; BR-07, BR-11 | OrderHeader, OrderLine, Inventory, AuditLog; cancellation transaction | Cancelling a pending or ready-to-ship order and providing a reason restores the stock for each line, marks only OrderHeader as Cancelled, and retains unchanged OrderLine records and history. Repeated cancellations, cancellations without a reason, unauthorised users and cancellations after shipment do not result in any changes. |
-| AC-07 | FR-12, FR-14; BR-08, BR-15; SEC-06 | Business records and AuditLog; transaction boundaries | Controlled failure during a multi-record operation, required audit-write failure and session termination before committing each leave behind no partial business changes or successful audit events. Failure logs distinguish between failure and success and contain no secrets. |
+| AC-05 | FR-08, FR-10, FR-11; UC-02; BR-09, BR-10, BR-12, BR-13 | OrderStatus, OrderHeader, Shipment, history tables; permitted transitions | 'Pending' can become 'Ready to Ship', and then 'Shipped', provided that there is one complete shipment and the stock remains unchanged. Invalid transitions, missing tracking data and duplicate shipments will fail. If dispatch fails after readiness has committed, readiness and its history remain, with no shipment, Shipped status change or successful audit events from the failed dispatch; a separately committed cancellation remains canceled. Tracking corrections retain the original reason and values; accepted order facts and dispatch time remain unchanged. |
+| AC-06 | FR-09; UC-03; BR-07, BR-11 | OrderHeader, OrderLine, Inventory, history tables; cancellation transaction | Cancelling a pending or ready-to-ship order and providing a reason restores the stock for each line, marks only OrderHeader as Cancelled, and retains unchanged OrderLine records and history. Repeated cancellations, cancellations without a reason, unauthorised users and cancellations after shipment do not result in any changes. |
+| AC-07 | FR-12, FR-14; BR-08, BR-15; SEC-06 | Business records and history tables; transaction boundaries | Controlled failure during a multi-record operation, required audit-write failure and session termination before committing each leave behind no partial business changes or successful audit events. Failure logs distinguish between failure and success and contain no secrets. |
 | AC-08 | FR-13; BR-16, BR-17 | Inventory, OrderHeader, Shipment; duplicate and concurrency controls | Reusing a committed submission/adjustment reference with matching content returns the original result without repeated business effects or successful mutation audit events. Changed content produces a reference conflict while the original result remains accessible to its authorized owner. Different customers or staff accounts may independently use the same reference without gaining access to each other's results. Two orders competing for the last unit result in one order being successful and the stock being reduced to zero. Concurrent stock updates do not lose any committed changes. Competing dispatch or cancellation requests produce one valid outcome. |
-| AC-09 | FR-14, FR-15; BR-14, BR-15, BR-18; SEC-05, SEC-06; RQ-04 | AuditLog and affected records; protected history | Events relating to accounts, products, stock and orders retain the required information about the actor, time, context, reasons and prior/new values. An administrator can reconstruct an order's lifecycle and the effect on stock. Attempts to alter or delete audit history or protected finalised records at runtime fail. RQ-04 filters return matching events. |
+| AC-09 | FR-14, FR-15; BR-14, BR-15, BR-18; SEC-05, SEC-06; RQ-04 | History tables and affected records; protected history | Events relating to accounts, products, stock and orders retain the required information about the actor, time, context, reasons and prior/new values. An administrator can reconstruct an order's lifecycle and the effect on stock. Attempts to alter or delete audit history or protected finalised records at runtime fail. RQ-04 filters return matching events. |
 | AC-10 | FR-16, FR-17; BR-18 through BR-20; RQ-01 through RQ-04 | Product, Inventory, OrderHeader, OrderLine, Shipment; report calculations | With a threshold of 3, stock quantities of 2 and 3 appear as 'low stock'; quantity 4 does not. Shipped orders worth \$55 and \$40 in the selected month count as 2 and have a value of \$95. Unshipped and cancelled orders are excluded. Report fields, date boundaries, ordering and empty results match those in Section 10; invalid date ranges are rejected. |
 | AC-11 | FR-18; SEC-01 through SEC-07; C-05 | Web interface, backend, credentials, and sessions | Each role can complete its authorised workflows and reports, with clear confirmation or error messages. The same permissions and validation apply to forms and direct requests. SQL-like input cannot alter the behaviour or access of commands. Credentials, sessions and non-local connections comply with SEC-04. |
 | AC-12 | FR-19, FR-20; BR-15 through BR-17, BR-21; Section 9.3 | Persistent business/audit data; recovery and result lookup | After a controlled, abrupt stop and restart of the database, committed records and audits remain, and uncommitted effects are absent. During an outage, the interface reports unavailability. A lost commit response can be resolved by referring to the original record; a single not-found result does not prove failure. The system distinguishes committed, confirmed failed/rolled-back and unresolved attempts, and checking or retrying with the original reference will not result in duplicate stock, orders or shipments. |
 | AC-13 | FR-21; Section 9.3 | Protected backup and restored database | A consistent backup includes a timestamp and a restricted copy stored separately. The restoration process recreates the backed-up records, relationships, audit history and access controls in an empty database. The recovery point matches the backup. |
 | AC-14 | C-01 through C-03 | Repository, manifest, build script, schema, and logs | The README instructions explain how to reproduce the database from a selected Git tag, including the recorded commit, required objects, seed data and passing validation. Missing prerequisites/files, repository/tag retrieval failure, tag mismatch, connection failure, empty/invalid/misordered manifests and script/validation failures will stop the build, providing useful logs. Existing databases are protected from unauthorised replacement and logs contain no sensitive information. |
 | AC-15 | C-02, C-04, C-05 | ERD, TDD, schema objects, queries, and interface | The deliverables demonstrate the 3NF, the required relationship types and weak entity, the enforced constraints, the update trigger and the required SQL operations. Reproducible query data, index rationale and EXPLAIN evidence support performance analysis. The architecture, API/data flow, wireframes and security documentation match the implemented system. |
+| AC-16 | FR-22, FR-23; RQ-05 | Dashboard and grids | The dashboard figures for a day match SQL totals for that day, and each opens the grid of exactly the records behind it. Consecutive grid pages join with no gap or duplicate, a deep page costs the same as the first, counts match SQL, and a customer's grid returns only that customer's rows. |
+| AC-17 | FR-24, FR-25; BR-09 | Metadata tables | A code added to `IndicatorValue` is offered and accepted at once, and refused once deactivated. A field outside the form is refused with a message on that field. Activating a `WorkflowTransition` row gives a role a new action without a code change, and a status change not listed there is rejected. |
+| AC-18 | FR-14, FR-15; RQ-04 | History tables | Every change appears in history with the person, the database account, and the context reference returned to the caller. The record as of a chosen time matches what it was then. History rows cannot be edited or deleted. |
+| AC-19 | FR-26, FR-27; RQ-06 | Warehouse and reporting databases | The first sweep loads all history and reconciles. A sweep with no new changes changes nothing, and later changes appear in the next sweep. A failed sweep moves no watermark and the next sweep catches up. Report totals equal the operational shipped revenue and profit, and the reporting database records its data-as-of time. |
+| AC-20 | FR-28; C-04 | Generator and performance study | The generator produces 120,000 orders over 18 months with every invariant check at zero. The performance study records row counts, plans, timings, index comparisons, and concurrent writes on that data. |
 
 ### 12.2 Traceability and Change Impact
 
 The TDD shall map the significant requirements and acceptance criteria to schema objects, enforcement methods, test scripts and demonstration evidence. The test plan shall split grouped acceptance criteria into individual positive, negative, boundary and exception cases, including setup, executed actions or SQL, expected and actual results, and pass/fail evidence.
 
 If a requirement changes, all linked rules, workflows, data, permissions, reports, implementation and tests must be reviewed and updated. Any affected tests must be repeated, and schema or build changes require fresh-build validation. All changes and verification results must be recorded in version control.
+
+## 13. Revision History
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| 1.7 | October 19, 2026 | Midterm submission. |
+| 1.8 | November 26, 2026 | Final project additions: dashboard and drill-down grids (FR-22, FR-23, RQ-05), metadata-driven forms and workflow (FR-24, FR-25), per-table history tables in place of AuditLog (FR-14, FR-15, Section 7), warehouse and reporting database (FR-26, FR-27, UC-04, RQ-06), sample data at volume (FR-28), product cost for profit reporting (BR-05). |
+
+The professor's midterm questions, our answers at the time, and what we changed for the final are in [MidtermFeedback.md](MidtermFeedback.md).

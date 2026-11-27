@@ -1,16 +1,19 @@
 # E-commerce Order Tracking Dashboard
 
-Database for managing e-commerce orders, inventory, shipments, and audit history.
+Database and web dashboard for managing e-commerce orders, inventory, shipments, and audit history, with a warehouse and reporting database for Power BI.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
+| `app/` | Flask web application: dashboard, grids, metadata-driven forms, audit trail, and reports. |
 | `build/` | Bash entry point, Python build helper, and configuration example. |
-| `database/` | Ordered SQL scripts and the authoritative `manifest.txt`. |
-| `docs/` | [FRD](docs/FRD.md), [TDD](docs/TDD.md), [ERD explanation](docs/ERD.md), and diagram sources/exports. |
-| `docs/evidence/` | Recorded database and build verification results. |
-| `tests/` | Database integration and build safety checks. |
+| `database/` | Ordered SQL scripts, the history table generator, and the authoritative `manifest.txt`. |
+| `docs/` | [FRD](docs/FRD.md), [TDD](docs/TDD.md), [ERD explanation](docs/ERD.md), [warehouse ERD](docs/WarehouseERD.md), [midterm feedback responses](docs/MidtermFeedback.md), and diagram sources/exports. |
+| `docs/evidence/` | Recorded build and test results, data generation, performance study, Power BI pull, and screenshots. |
+| `tools/` | Sample data generator, intraday activity simulator, and performance study. |
+| `warehouse/` | Intraday warehouse sweep, reporting database, and the simulated Power BI pull. |
+| `tests/` | Database, web application, warehouse, and build safety checks. |
 | `requirements.txt` | Python dependencies. |
 
 ## Requirements
@@ -32,7 +35,7 @@ source build/config.env
 set +a
 ```
 
-Passwords are requested through hidden prompts unless supplied through `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD`, `APP_ADMIN_PASSWORD`, and `DEMO_PASSWORD`. Keep these values and `build/config.env` out of Git. For a non-local database, set `DB_SSL_CA` to its trusted CA certificate and `DB_APP_HOST` to the application's specific host.
+Passwords are requested through hidden prompts unless supplied through `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD`, `DB_ETL_PASSWORD` (the warehouse sweep's read-only account), `APP_ADMIN_PASSWORD`, and `DEMO_PASSWORD`. Keep these values and `build/config.env` out of Git. For a non-local database, set `DB_SSL_CA` to its trusted CA certificate and `DB_APP_HOST` to the application's specific host.
 
 ## Build
 
@@ -58,7 +61,7 @@ The build substitutes validated database/account names and generated password ha
 
 The dashboard login `admin` uses `APP_ADMIN_PASSWORD`. Fictional logins `staff`, `staff2`, `customer`, and `customer2` use `DEMO_PASSWORD`. All stored passwords are salted hashes. Sample data includes three products, two shipped orders worth $55 and $40, and one product at its low-stock threshold.
 
-For database `ecommerce_demo`, the backend MySQL account is `ecommerce_demo_app`, with password `DB_APP_PASSWORD`. Its role is `ecommerce_demo_app_runtime`. It can read business data and execute public procedures, but cannot directly modify tables or call the private audit helper. The locked `ecommerce_demo_definer` account supplies the procedures' limited privileges.
+For database `ecommerce_demo`, the backend MySQL account is `ecommerce_demo_app`, with password `DB_APP_PASSWORD`. Its role is `ecommerce_demo_app_runtime`. It can read business data and execute public procedures, but cannot directly modify tables or call the private helpers. The warehouse sweep uses `ecommerce_demo_etl` with password `DB_ETL_PASSWORD`, which can only read the history tables it extracts. The locked `ecommerce_demo_definer` account supplies the procedures' limited privileges.
 
 Build verification checks objects, relationships, seed counts, reports, and an EXPLAIN plan. Each script's outcome is recorded in BuildLog and `.build-work/<run>/build.log`. Failures stop the sequence and retain the error number, line, and diagnostic message with secrets redacted. Inspect results with:
 
@@ -68,21 +71,67 @@ SELECT OrderID, StatusCode, OrderValue FROM v_order_summary ORDER BY OrderID;
 SELECT COUNT(*) AS ShippedOrders, SUM(OrderValue) AS Sales FROM v_shipped_order_value;
 ```
 
-## Database tests
+## Sample data
 
-Run the integration checks once on a fresh disposable build. They add fixtures and retain their audit history. Use the same connection settings and build/application passwords as above.
+To fill a database with 18 months of fictional activity (2,000 customers, 240 products, and 120,000 orders), run the generator once after the build. It takes about a minute and ends with invariant checks that must all be 0:
+
+```bash
+python3 tools/generate_data.py --database ecommerce_demo
+```
+
+The generated rows are recorded in history with the change source BACKFILL at the time the generator runs. `tools/simulate_activity.py --database ecommerce_demo --minutes 10` adds intraday activity through the same procedures the web application uses.
+
+## Web application
+
+The application reads its settings from the environment: at least `DB_NAME`, `DB_APP_PASSWORD`, and a long random `APP_SECRET_KEY`, plus `DB_ETL_PASSWORD` for the sweep button on the reports page. To open it from another computer, such as a laptop on the same network, also set `APP_HOST=0.0.0.0`.
+
+```bash
+python3 -m app
+```
+
+It listens on port 5000 (`APP_PORT`). Sign in with the logins above; each role sees only its own screens.
+
+## Warehouse and reports
+
+Each sweep copies the changes since the last sweep from the history tables into the DuckDB warehouse and rebuilds the reporting database. Run one from the reports page, or from the command line (`--every 900` repeats it every 15 minutes):
+
+```bash
+python3 -m warehouse.sweep --database ecommerce_demo
+```
+
+The simulated Power BI import runs every report query against the reporting database and can save the result:
+
+```bash
+python3 -m warehouse.powerbi_pull --database ecommerce_demo --evidence docs/evidence/powerbi-pull.md
+```
+
+The warehouse files go to `WAREHOUSE_DIR` (by default `warehouse/data/`, which Git ignores) and can be rebuilt at any time by deleting them and sweeping again.
+
+## Tests
+
+Run the checks on a fresh disposable build, one suite after another. They add fixtures and retain their history. Use the same connection settings and passwords as above.
 
 ```bash
 python3 tests/test_database.py --disposable-db ecommerce_demo
+python3 tests/test_app.py --disposable-db ecommerce_demo
+python3 tests/test_warehouse.py --disposable-db ecommerce_demo
 python3 tests/test_build.py --source . --tag v1.0.0 --disposable-db ecommerce_demo
 ```
 
-These checks exercise database rules, permissions, retries, atomic rollback, concurrency, and safe build failures. Build tests use temporary Git fixtures and retain deliberately incomplete databases for inspection. Browser sessions, ownership filters in HTTP endpoints, CSRF protection, server crash recovery, backup restoration, and larger performance workloads remain separate TDD acceptance tests.
+These checks exercise database rules, permissions, retries, atomic rollback, concurrency, safe build failures, the web application's sign-in, ownership filters, CSRF protection, metadata-driven forms and workflow, the audit trail, and the warehouse sweep and reports. Build tests use temporary Git fixtures and retain deliberately incomplete databases for inspection. Server crash recovery and backup restoration remain separate TDD acceptance tests.
 
-Verified on MySQL 8.4.13 and Python 3.12: 46 database checks, 10 build safety checks, and all 56 live column definitions passed. Actual output is in `docs/evidence/database-verification.txt`.
+Verified on MySQL 8.4.13 and Python 3.13: 84 database checks, 60 application checks, 22 warehouse checks, and 11 build safety checks passed. Actual output is in `docs/evidence/test-results.txt`; part one's output is in `docs/evidence/database-verification.txt`.
+
+## Performance study
+
+On a separate generated database (it briefly hides indexes and adds orders under load), measure the grid and report queries, each index with and without it, paging depth, the warehouse, and concurrent writes:
+
+```bash
+python3 tools/performance_study.py --database ecommerce_perf --evidence docs/evidence/performance-study.md
+```
 
 ## Calling the database from Flask
 
-Use parameterized calls without an outer transaction and consume all result sets. Each public procedure takes the authenticated account ID, a UTC timestamp, and one context UUID before its operation-specific inputs. It commits the business change and its audit records together. Order lines are a JSON array of `product_id` and integer `quantity` values; prices come from Product. Prices and signed adjustments use validated text inputs so MySQL cannot silently round invalid input before checking it.
+Use parameterized calls without an outer transaction and consume all result sets. Each public procedure takes the session token issued by `sp_open_session` and one context UUID before its operation-specific inputs; the database resolves the account from the session and takes the time from its own clock. It commits the business change and its audit records together. Order lines are a JSON array of `product_id` and integer `quantity` values; prices come from Product. Prices and signed adjustments use validated text inputs so MySQL cannot silently round invalid input before checking it.
 
-The backend must derive the actor from its session, enforce read ownership, and keep MySQL credentials private. Map procedure validation/conflict errors to the TDD's safe API responses. Record failed or unconfirmed attempts in the protected application log; return success only after the database confirms commit.
+The backend must keep the session token private, enforce read ownership, and keep MySQL credentials private. Map procedure validation/conflict errors to the TDD's safe API responses using `ErrorCatalog`. Record failed or unconfirmed attempts in the protected application log; return success only after the database confirms commit.
