@@ -24,7 +24,7 @@ We built and tested version 1.0.0, which passed all checks. Both versions produc
 
 A working dashboard is planned for the final project. We consider performance to be the biggest risk because we have not tested larger workloads.
 
-**Final project:** The dashboard and its drill-down grids are built, and the HTTP layer is tested, including ownership filters (T-30) and CSRF (T-46). Performance is measured on 120,000 generated orders (`docs/evidence/performance-study.md`, T-50). Crash recovery (T-44) and backup restoration (T-45) remain manual procedures (TDD Sections 9.4 and 12.3).
+**Final project:** The dashboard and its drill-down grids are built, and the HTTP layer is tested, including ownership filters (T-30) and CSRF (T-46). Performance is measured on 120,000 generated orders (`docs/evidence/performance-study.md`, T-50). Crash recovery (T-44) and backup restoration (T-45) have now been run too (`docs/evidence/crash-recovery.txt`, `docs/evidence/backup-restore.txt`).
 
 5. Two customers check out the last unit of the same product at the same instant (your T-37). Walk it statement by statement: which row is locked, in what order are the order lines processed, and what does the loser receive — a conflict: error, a rollback, or a partial order? Then the same question for dispatch racing cancellation (T-39).
 

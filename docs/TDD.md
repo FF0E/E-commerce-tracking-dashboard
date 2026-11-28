@@ -586,7 +586,7 @@ Use HttpOnly/SameSite=Lax cookies, Secure for HTTPS, Flask-WTF CSRFProtect for m
 
 Create a timestamped InnoDB backup with [mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) using `--single-transaction --routines --triggers`, including schema/data, views, routines, and triggers. Avoid concurrent DDL. Keep a restricted copy separately and preserve the build version and grants/definer configuration; a schema dump does not recreate MySQL accounts.
 
-Restore into a separate empty database with the required MySQL identities, grants, locally supplied secrets, and definer settings. Verify objects, row counts, relationships/required children, audit history, permissions, and smoke tests. Record backup time, restore duration, and results. Recovery reaches the backup timestamp; later changes may be lost.
+Restore into a separate empty database with the required MySQL identities, grants, locally supplied secrets, and definer settings. Verify objects, row counts, relationships/required children, audit history, permissions, and smoke tests. Record backup time, restore duration, and results. Recovery reaches the backup timestamp; later changes may be lost. `tests/test_backup_restore.py` runs this procedure end to end against an empty server, and `tests/test_crash_recovery.py` runs the crash test below.
 
 The warehouse and reporting files are rebuilt from the operational history by a sweep, so they need no backup of their own.
 
@@ -609,7 +609,7 @@ The lookup tries the exact code, then the prefix before the colon, then `unexpec
 
 Use a disposable database with fictional accounts for each role, including two customers/staff, active/inactive products, boundary stock levels, all order statuses, and dispatches at date/month boundaries. The $55 order contains two $20 units and one $15 unit; another shipped order worth $40 gives $95 total.
 
-Results for version 1.4 are in `docs/evidence/test-results.txt`: a fresh build of the release tag followed by the database (84 checks), application (60), warehouse (22), and build (11) suites in `tests/`. The performance study (T-50) is in `docs/evidence/performance-study.md`. Server crash recovery (T-44) and backup restoration (T-45) remain manual procedures. Part one's results are in `docs/evidence/database-verification.txt`. Record setup, SQL/HTTP action, expected/actual result, pass/fail, and query/log evidence for every test and parameter variant. Use an isolated identity for constraint tests and the actual runtime identity for permission tests. Inject failures only in the disposable environment.
+Results for version 1.4 are in `docs/evidence/test-results.txt`: a fresh build of the release tag followed by the database (84 checks), application (60), warehouse (22), and build (11) suites in `tests/`. The performance study (T-50) is in `docs/evidence/performance-study.md`. Server crash recovery (T-44) and backup restoration (T-45) need control of the MySQL server, so they run on their own (`tests/test_crash_recovery.py`, `tests/test_backup_restore.py`); their results are in `docs/evidence/crash-recovery.txt` and `docs/evidence/backup-restore.txt`. Part one's results are in `docs/evidence/database-verification.txt`. Record setup, SQL/HTTP action, expected/actual result, pass/fail, and query/log evidence for every test and parameter variant. Use an isolated identity for constraint tests and the actual runtime identity for permission tests. Inject failures only in the disposable environment.
 
 | Test | FRD acceptance | Action | Expected result |
 | --- | --- | --- | --- |
