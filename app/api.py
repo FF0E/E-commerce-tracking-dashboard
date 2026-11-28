@@ -13,6 +13,21 @@ from .grids import GRIDS, GridError
 bp = Blueprint('api', __name__, url_prefix='/api')
 NAME = re.compile(r'^[A-Z][A-Z0-9_]{0,39}$')
 
+# Statements the Control page also explains, kept here so its plans are of the queries these endpoints run.
+PLACED_SQL = ('SELECT COUNT(DISTINCT h.OrderID) AS orders, COALESCE(SUM(l.Quantity*l.AcceptedUnitPrice),0) AS value, '
+              'COALESCE(SUM(l.Quantity),0) AS units FROM OrderHeader h JOIN OrderLine l ON l.OrderID=h.OrderID '
+              'WHERE h.SubmittedAt >= %s AND h.SubmittedAt < %s')
+MONTHLY_SALES_SQL = (
+    # LEFT(datetime, 7) is the YYYY-MM month; it avoids a format string with % signs next to bound parameters.
+    "SELECT LEFT(sh.DispatchedAt, 7) AS month, COUNT(DISTINCT sh.OrderID) AS orders, "
+    'SUM(l.Quantity*l.AcceptedUnitPrice) AS sales, SUM(l.Quantity*(l.AcceptedUnitPrice-l.AcceptedUnitCost)) AS profit '
+    "FROM Shipment sh JOIN OrderHeader h ON h.OrderID=sh.OrderID AND h.StatusCode='SHIPPED' JOIN OrderLine l ON l.OrderID=sh.OrderID "
+    'WHERE sh.DispatchedAt >= %s AND sh.DispatchedAt < %s GROUP BY month ORDER BY month')
+AUDIT_RECORD_SQL = ("SELECT a.EventTime, a.HistoryID, a.TableName, a.RecordKey, a.Attribute, a.OldValue, a.NewValue, a.ChangeType, "
+                    "COALESCE(u.LoginName, '(system)') AS ChangedBy, a.ActingSystem, a.ChangeSource, a.CorrelationID, a.ChangeReason "
+                    "FROM v_audit_grid a LEFT JOIN UserAccount u ON u.AccountID=a.ChangedByAccountID "
+                    "WHERE a.RootEntity=%s AND {key} ORDER BY a.EventTime, a.TableName, a.HistoryID, a.Attribute")
+
 
 def db():
     return current_app.extensions['db']
@@ -157,9 +172,7 @@ def dashboard():
     q, q1 = db().query, db().query_one
 
     def placed(a, b):
-        return q1('SELECT COUNT(DISTINCT h.OrderID) AS orders, COALESCE(SUM(l.Quantity*l.AcceptedUnitPrice),0) AS value, '
-                  'COALESCE(SUM(l.Quantity),0) AS units FROM OrderHeader h JOIN OrderLine l ON l.OrderID=h.OrderID '
-                  'WHERE h.SubmittedAt >= %s AND h.SubmittedAt < %s', (a, b))
+        return q1(PLACED_SQL, (a, b))
 
     def shipped(a, b):
         return q1('SELECT COUNT(DISTINCT sh.OrderID) AS orders, COALESCE(SUM(l.Quantity*l.AcceptedUnitPrice),0) AS value, '
@@ -396,11 +409,7 @@ def audit_record():
     entity, record = request.args.get('entity', ''), request.args.get('id', '').strip()
     if not audited_tables(entity) or not record or len(record) > 100:
         return invalid({'id': 'Choose an entity and a record ID.'})
-    events = db().query("SELECT a.EventTime, a.HistoryID, a.TableName, a.RecordKey, a.Attribute, a.OldValue, a.NewValue, a.ChangeType, "
-                        "COALESCE(u.LoginName, '(system)') AS ChangedBy, a.ActingSystem, a.ChangeSource, a.CorrelationID, a.ChangeReason "
-                        "FROM v_audit_grid a LEFT JOIN UserAccount u ON u.AccountID=a.ChangedByAccountID "
-                        "WHERE a.RootEntity=%s AND " + ('a.RootID=%s' if record.isdigit() else 'a.RootCode=%s') +
-                        " ORDER BY a.EventTime, a.TableName, a.HistoryID, a.Attribute",
+    events = db().query(AUDIT_RECORD_SQL.format(key='a.RootID=%s' if record.isdigit() else 'a.RootCode=%s'),
                         (entity, int(record) if record.isdigit() else record))
     return ok(entity=entity, id=record, events=events)
 
@@ -464,13 +473,7 @@ def monthly_sales():
         return invalid({'start': 'Use dates in the form YYYY-MM-DD.'})
     if start > end:
         return invalid({'start': 'The start date must not be after the end date.'})
-    rows = db().query(
-        # LEFT(datetime, 7) is the YYYY-MM month; it avoids a format string with % signs next to bound parameters.
-        "SELECT LEFT(sh.DispatchedAt, 7) AS month, COUNT(DISTINCT sh.OrderID) AS orders, "
-        'SUM(l.Quantity*l.AcceptedUnitPrice) AS sales, SUM(l.Quantity*(l.AcceptedUnitPrice-l.AcceptedUnitCost)) AS profit '
-        "FROM Shipment sh JOIN OrderHeader h ON h.OrderID=sh.OrderID AND h.StatusCode='SHIPPED' JOIN OrderLine l ON l.OrderID=sh.OrderID "
-        'WHERE sh.DispatchedAt >= %s AND sh.DispatchedAt < %s GROUP BY month ORDER BY month',
-        (datetime.combine(start, day_start.min), datetime.combine(end + timedelta(days=1), day_start.min)))
+    rows = db().query(MONTHLY_SALES_SQL, (datetime.combine(start, day_start.min), datetime.combine(end + timedelta(days=1), day_start.min)))
     total = {'orders': sum(r['orders'] for r in rows), 'sales': sum((r['sales'] for r in rows), Decimal('0')),
              'profit': sum((r['profit'] for r in rows), Decimal('0'))}
     return ok(start=start, end=end, months=rows, total=total)

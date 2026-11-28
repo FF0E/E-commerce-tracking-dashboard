@@ -358,7 +358,8 @@ def plan(query, names):
         # The append-only guard triggers live on the history table itself.
         grants.append("GRANT TRIGGER ON %s.%s TO '%s'@'localhost'" % (q(db), q(t.history), definer))
     for view in views:
-        grants.append("GRANT SELECT ON %s.%s TO '%s'" % (q(db), q(view), runtime))
+        # SHOW VIEW lets the application explain queries on the view (the Control page's query plans).
+        grants.append("GRANT SELECT, SHOW VIEW ON %s.%s TO '%s'" % (q(db), q(view), runtime))
     return statements, grants
 
 

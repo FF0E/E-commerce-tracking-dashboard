@@ -176,6 +176,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .tabs button.active { background: var(--accent-wash); color: var(--accent); border-color: var(--accent); }
 code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.plan { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; white-space: pre; overflow-x: auto; background: var(--page); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin: 6px 0; }
+.check + .check { margin-top: 14px; }
 .events-table td:first-child { white-space: nowrap; }
 .spaced { margin-top: 16px; }
 /* Grid and card children may shrink, so wide tables scroll inside their card instead of widening the page. */

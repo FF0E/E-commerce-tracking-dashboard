@@ -19,6 +19,7 @@ NAVIGATION = [
     ('SCREEN', 'REJECTED_OPERATIONS', 'Rejected operations', '/rejected'),
     ('REPORT', 'WAREHOUSE', 'Reports', '/reports'),
     ('SCREEN', 'METADATA', 'Metadata', '/metadata'),
+    ('SCREEN', 'CONTROL', 'Control', '/control'),
 ]
 
 

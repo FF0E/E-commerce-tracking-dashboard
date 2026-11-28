@@ -75,6 +75,27 @@ class Database:
         rows = self.query(sql, params)
         return rows[0] if rows else None
 
+    def try_write(self, sql, params=()):
+        """Run one write statement inside a transaction that is always rolled back, and return MySQL's
+        refusal as (errno, message), or None if MySQL accepted it. Only the Control page uses this, to
+        show that the application account cannot change tables directly."""
+        connection = self._connect()
+        try:
+            connection.start_transaction()
+            cursor = connection.cursor()
+            try:
+                cursor.execute(sql, params)
+                return None
+            except mysql.connector.Error as exc:
+                return getattr(exc, 'errno', None), getattr(exc, 'msg', str(exc))
+            finally:
+                cursor.close()
+        finally:
+            try:
+                connection.rollback()
+            finally:
+                connection.close()
+
     def call(self, name, *args, retry=True):
         """Call a procedure and return the rows of its result sets. A deadlock or lock timeout is
         retried once: the procedure rolled back, and its reference makes a retry safe."""

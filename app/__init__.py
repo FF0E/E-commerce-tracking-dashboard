@@ -45,9 +45,10 @@ def create_app(settings=None):
     if settings.secret_key_is_random:
         app.logger.warning('APP_SECRET_KEY is not set; sign-ins will end when the application restarts.')
 
-    from . import api, pages
+    from . import api, control, pages
     app.register_blueprint(pages.bp)
     app.register_blueprint(api.bp)
+    app.register_blueprint(control.bp)
 
     @app.before_request
     def assign_reference():

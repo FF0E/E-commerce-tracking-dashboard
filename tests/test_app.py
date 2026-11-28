@@ -209,6 +209,33 @@ def main():
         status, data = customer.get('/api/grids/orders/rows', carrier='UPS')
         check('T-30 a staff-only filter is refused for a customer', status == 400)
 
+        # --- Control page: the database checks shown in the demonstration -----------------------------
+        page_status = staff.client.get('/control').status_code
+        status, _ = staff.post('/api/control/direct-writes')
+        check('T-91 only an administrator may open the Control page or run its checks',
+              page_status == 403 and status == 403 and admin.client.get('/control').status_code == 200)
+        status, data = admin.get('/api/control')
+        plans = {p['key']: admin.post('/api/control/plan', {'plan': p['key']}) for p in data['plans']}
+        check('T-91 every listed query returns its plan through the application account',
+              len(plans) == 8 and all(s == 200 and p['tree'].startswith('->') for s, p in plans.values())
+              and plans['order_audit'][1]['analyzed'] and not plans['audit_today_lag'][1]['analyzed']
+              and 'Window aggregate' in plans['audit_today_lag'][1]['tree'])
+        status, _ = admin.post('/api/control/plan', {'plan': 'SELECT 1'})
+        check('T-91 a query that is not on the list is refused', status == 400)
+        product = one('SELECT MIN(ProductID) FROM Product')
+        price = one('SELECT CurrentUnitPrice FROM Product WHERE ProductID=%s', (product,))
+        versions = one('SELECT COUNT(*) FROM ProductHistory WHERE ProductID=%s', (product,))
+        status, data = admin.post('/api/control/direct-writes')
+        check('T-92 MySQL refuses direct writes by the application account, and nothing changes',
+              status == 200 and len(data['attempts']) == 2 and all(a['refused'] and a['errno'] == 1142 for a in data['attempts'])
+              and one('SELECT CurrentUnitPrice FROM Product WHERE ProductID=%s', (product,)) == price
+              and one('SELECT COUNT(*) FROM ProductHistory WHERE ProductID=%s', (product,)) == versions)
+        status, data = admin.post('/api/control/unentitled-action', {'order_id': other_order})
+        check('T-93 the workflow procedure refuses an action for a role that may not take it, and records the attempt',
+              status == 200 and data['refused'] and data['code'] == 'forbidden' and data['status_before'] == data['status_after'] == 'PENDING'
+              and one('SELECT StatusCode FROM OrderHeader WHERE OrderID=%s', (other_order,)) == 'PENDING'
+              and rejection(data['reference']) == ('sp_order_action', ADMIN, 'forbidden'))
+
         # --- The workflow comes from WorkflowTransition -----------------------------------------------
         status, data = customer.get('/api/orders/%d' % order_id)
         customer_actions = [a['action'] for a in data['actions']]

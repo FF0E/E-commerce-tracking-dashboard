@@ -111,7 +111,8 @@ class Grid:
         staff = not user.is_customer
         return ', '.join('%s AS `%s`' % (c.sql, c.key) for c in self.columns if staff or not c.staff_only)
 
-    def page(self, db, user, args):
+    def page_sql(self, user, args):
+        """The statement and parameters of one page, as page() runs it (the Control page shows its plan)."""
         limit = min(max(int(args.get('limit') or self.page_size), 1), 200)
         clauses, params = self._where(user, args)
         order = ', '.join('%s %s' % (sql, direction) for sql, direction, _ in self.sort)
@@ -123,24 +124,27 @@ class Grid:
                 clauses.append(clause)
                 params += values
             where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
-            started = time.perf_counter()
             # Ask for one extra row: if it exists, there is another page. No count needed to know that.
-            rows = db.query('SELECT %s FROM %s%s ORDER BY %s LIMIT %d' % (self._select(user), self.source, where, order, limit + 1), params)
-            elapsed = time.perf_counter() - started
-            has_more = len(rows) > limit
-            rows = rows[:limit]
+            return 'SELECT %s FROM %s%s ORDER BY %s LIMIT %d' % (self._select(user), self.source, where, order, limit + 1), params, limit
+        page = min(max(int(args.get('page') or 1), 1), 200)
+        where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
+        return ('SELECT %s FROM %s%s ORDER BY %s LIMIT %d OFFSET %d' % (
+            self._select(user), self.source, where, order, limit + 1, (page - 1) * limit), params, limit)
+
+    def page(self, db, user, args):
+        sql, params, limit = self.page_sql(user, args)
+        started = time.perf_counter()
+        rows = db.query(sql, params)
+        elapsed = time.perf_counter() - started
+        has_more = len(rows) > limit
+        rows = rows[:limit]
+        if self.paging == 'keyset':
             next_cursor = None
             if has_more and rows:
                 next_cursor = json.dumps([_jsonable(rows[-1][key]) for _, _, key in self.sort])
             return {'rows': [_row(r) for r in rows], 'next': next_cursor, 'has_more': has_more,
                     'elapsed_ms': round(elapsed * 1000, 1)}
-        page = min(max(int(args.get('page') or 1), 1), 200)
-        where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
-        started = time.perf_counter()
-        rows = db.query('SELECT %s FROM %s%s ORDER BY %s LIMIT %d OFFSET %d' % (
-            self._select(user), self.source, where, order, limit + 1, (page - 1) * limit), params)
-        elapsed = time.perf_counter() - started
-        return {'rows': [_row(r) for r in rows[:limit]], 'page': page, 'has_more': len(rows) > limit,
+        return {'rows': [_row(r) for r in rows], 'page': min(max(int(args.get('page') or 1), 1), 200), 'has_more': has_more,
                 'elapsed_ms': round(elapsed * 1000, 1)}
 
     def count(self, db, user, args, cap=None):

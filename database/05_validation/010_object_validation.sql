@@ -83,7 +83,8 @@ SELECT GROUP_CONCAT(t.name) INTO v_problem FROM (
 WHERE NOT EXISTS(SELECT 1 FROM mysql.procs_priv WHERE Db=DATABASE() AND User='{{RUNTIME_ROLE}}' AND Routine_name=t.name AND FIND_IN_SET('Execute',Proc_priv)>0);
 IF v_problem IS NOT NULL THEN SET v_problem=LEFT(CONCAT('validation:execute_grant:',v_problem),128); SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT=v_problem; END IF;
 IF NOT EXISTS(SELECT 1 FROM information_schema.table_privileges WHERE table_schema=DATABASE() AND table_name='OrderHeaderHistory' AND grantee=v_runtime AND privilege_type='SELECT') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='validation:history_select_grant'; END IF;
-IF EXISTS(SELECT 1 FROM information_schema.table_privileges WHERE table_schema=DATABASE() AND grantee=v_runtime AND privilege_type<>'SELECT')
+IF EXISTS(SELECT 1 FROM information_schema.table_privileges WHERE table_schema=DATABASE() AND grantee=v_runtime AND privilege_type<>'SELECT'
+ AND NOT (privilege_type='SHOW VIEW' AND table_name IN ('v_audit_grid','v_audit_grid_lag')))
  OR EXISTS(SELECT 1 FROM information_schema.table_privileges WHERE table_schema=DATABASE() AND grantee=v_runtime AND table_name IN ('AppSession','BuildLog'))
  OR EXISTS(SELECT 1 FROM information_schema.schema_privileges WHERE table_schema=DATABASE() AND grantee=v_runtime)
  OR EXISTS(SELECT 1 FROM information_schema.column_privileges WHERE table_schema=DATABASE() AND grantee=v_runtime)
