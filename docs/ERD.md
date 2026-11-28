@@ -4,7 +4,7 @@
 
 ## Purpose and notation
 
-The ERD models the tables of the operational MySQL database: the business tables, sessions and the failure log, the metadata tables, and `OrderHeaderHistory` as the example of the generated history tables. Tables show attributes, data types, underlined primary keys (PK), foreign keys (FK), and unique keys (UQ); "null" marks an optional column. The Crow's Foot symbols at the entity ends show the lowest and highest levels of participation. Double borders show a weak entity. A dashed line is a logical link without a foreign key. The warehouse and reporting databases are in [WarehouseERD.md](WarehouseERD.md).
+The ERD models the tables of the operational MySQL database: the business tables, sessions and the failure log, the metadata and build tables, and `ProductHistory` as the example of the generated history tables. Tables show attributes, data types, underlined primary keys (PK), and foreign keys (FK). Named diamonds are used to identify relationships. The Crow's Foot symbols at the entity ends show the lowest and highest levels of participation. Double borders show a weak entity and its identifying relationship. The dashed oval is a derived attribute, and the bracket groups a composite attribute. A dashed line is a logical link without a foreign key. The warehouse and reporting databases are in [WarehouseERD.md](WarehouseERD.md).
 
 ## Relationships
 
@@ -30,8 +30,9 @@ The ERD models the tables of the operational MySQL database: the business tables
 
 ## Keys and participation rules
 
-- `Role` and `OrderStatus` are lookup tables. Other coded values (categories, carriers, countries, states) are rows of `IndicatorValue`, validated by the procedures and forms rather than by foreign keys, so a new code is a single INSERT.
+- `Role`, `OrderStatus`, `IndicatorValue`, and `ErrorCatalog` are lookup tables. Other coded values (categories, carriers, countries, states) are rows of `IndicatorValue`, validated by the procedures and forms rather than by foreign keys, so a new code is a single INSERT.
 - The `OrderLine` is the weak associative entity that resolves the many-to-many relationship between the OrderHeader and the Product. Its primary key is OrderID and LineNumber; LineNumber is the partial key. The UNIQUE index on `(OrderID, ProductID)` makes sure that each product appears on only one line per order.
+- `RoleEntitlement`, `WorkflowTransition`, and `AuditExcludedColumn` are also weak entities: their keys add a partial key to the owner's key (RoleCode; FromStatus and RoleCode; TableName).
 - The `Customer,` `Shipment,` and `Inventory` use the same parent keys. A CUSTOMER account has one customer profile. Other roles have none. An order has a shipment only when its status is SHIPPED. Each product has one inventory row.
 - Each order that is accepted has at least one line and its first history version. The system enforces required child rows and role/status conditions within the business transaction.
 - Each audited table listed in `AuditedTable` has a generated history table with the same columns (minus excluded ones such as the password hash), `HistoryID` as its key, `PrevHistoryID` pointing to the previous version, the validity period (`ValidFrom`, `ValidTo`), and who, which system, from where, and why. History tables have no foreign keys, so versions survive deletes, and triggers keep them append-only.

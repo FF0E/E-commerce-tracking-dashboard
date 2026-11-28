@@ -1,125 +1,177 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2320" height="820" viewBox="0 0 2320 820" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1685" viewBox="0 0 1500 1685" font-family="Arial, Helvetica, sans-serif" content='&lt;mxfile host="app.diagrams.net"&gt;&#10;  &lt;diagram id="system-design" name="SystemDesign"&gt;&#10;    &lt;mxGraphModel dx="1500" dy="1685" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1685" math="0" shadow="0" background="#ffffff"&gt;&#10;      &lt;root&gt;&#10;        &lt;mxCell id="0" /&gt;&#10;        &lt;mxCell id="1" parent="0" /&gt;&#10;        &lt;mxCell id="title" value="E-commerce Order Tracking Dashboard" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="30" y="15" width="1440" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="arch-title" value="Architecture and data flow" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="40" y="70" width="1420" height="35" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="browser" value="Browser&amp;#10;Customer / Staff / Administrator" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="40" y="155" width="330" height="130" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="app" value="Flask application&amp;#10;Authentication and authorization&amp;#10;Dashboard, grids, metadata-driven forms&amp;#10;API handlers, audit trail, and reports" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="570" y="155" width="360" height="130" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="db" value="MySQL database&amp;#10;Tables, views, procedures, triggers&amp;#10;Business records, metadata, sessions&amp;#10;Per-table history (audit trail)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1130" y="155" width="330" height="130" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="request-label" value="Credentials / input&amp;#10;HTTPS" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="375" y="130" width="190" height="52" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="response-label" value="Results / safe errors" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="375" y="252" width="190" height="30" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="sql-label" value="Bound SQL / calls&amp;#10;TLS for remote access" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="935" y="130" width="190" height="52" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="rows-label" value="Rows / commit result" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="935" y="252" width="190" height="30" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="files" value="Application host files&amp;#10;Protected failure log" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="40" y="370" width="330" height="80" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="files-write-label" value="Failures" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="390" y="378" width="180" height="28" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="sweep" value="Intraday sweep&amp;#10;On demand or every N minutes" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1130" y="370" width="330" height="80" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="warehouse" value="DuckDB warehouse&amp;#10;Staging, core, type 2 dimensions" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1130" y="530" width="330" height="80" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="reporting" value="DuckDB reporting database&amp;#10;Star schema and aggregates" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="570" y="530" width="360" height="80" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="powerbi" value="Power BI import (simulated)&amp;#10;powerbi_pull.py report queries" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="40" y="530" width="330" height="80" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="extract-label" value="History changes&amp;#10;read-only account" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1135" y="297" width="155" height="52" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="load-label" value="Load and merge" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1135" y="475" width="155" height="30" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="publish-label" value="Publish" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="935" y="540" width="190" height="28" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="import-label" value="Import" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="375" y="540" width="190" height="28" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="reports-read-label" value="Reports page&amp;#10;(read-only)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="755" y="330" width="118" height="52" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="run-sweep-label" value="Run sweep" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="935" y="378" width="190" height="28" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="wire-title" value="Interface wireframes" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=20;fontStyle=1;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="40" y="650" width="1420" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="login-shell" value="" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="40" y="705" width="1420" height="95" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="login-title" value="Sign-in" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="55" y="720" width="130" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="login-input" value="Login name" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="215" y="728" width="300" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="password-input" value="Password" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="540" y="728" width="300" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="login-button" value="Sign in" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="865" y="728" width="140" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="login-error" value="Validation / sign-in message" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="728" width="400" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="customer-frame" value="" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="40" y="830" width="450" height="815" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="customer-header" value="Customer" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="52" y="842" width="280" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="customer-logout" value="Sign out" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="375" y="847" width="100" height="30" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="staff-frame" value="" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="525" y="830" width="450" height="815" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="staff-header" value="Staff" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="537" y="842" width="280" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="staff-logout" value="Sign out" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="860" y="847" width="100" height="30" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="admin-frame" value="" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1010" y="830" width="450" height="815" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="admin-header" value="Administrator" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontColor=#000000;fontFamily=Arial;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1022" y="842" width="280" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="admin-logout" value="Sign out" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1345" y="847" width="100" height="30" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="customer-tabs" value="Shop  |  My orders" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="52" y="890" width="426" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-product" value="Products: Category / Name / Price / Available&amp;#10;Quantity / Add to order&amp;#10;Your order: Lines / Total" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="950" width="410" height="110" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-recipient" value="Recipient name" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="1080" width="410" height="35" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-address" value="Street address&amp;#10;City / Country / State / Postal code" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="1125" width="410" height="75" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-reference" value="Submission reference (generated)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="1210" width="410" height="35" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-submit" value="Place order" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="1255" width="180" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-orders" value="My orders: Order / Submitted / Status / Value" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="1315" width="410" height="45" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-detail" value="Selected order&amp;#10;Lines / Accepted prices / Address&amp;#10;Status timeline / Shipment tracking&amp;#10;Cancel my order + reason (pending only)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="1375" width="410" height="180" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="c-message" value="Confirmation / validation / unconfirmed result" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="60" y="1575" width="410" height="45" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="staff-tabs" value="Dashboard  |  Orders  |  Products  |  Low stock" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="537" y="890" width="426" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-dashboard" value="Dashboard: Day / Today / Previous / Next&amp;#10;Metric tiles and charts&amp;#10;Click a tile or bar to open the order grid" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="950" width="410" height="75" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-filter" value="Filters: Status / Dates / State / Category / Customer" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1040" width="410" height="45" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-orders" value="Order grid, paged&amp;#10;Order / Submitted / Customer / State / Status / Value" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1100" width="410" height="75" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-detail" value="Selected order&amp;#10;Lines / Address / Value / History" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1190" width="410" height="75" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-ready" value="Mark ready to ship" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1280" width="180" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-cancel" value="Cancel order + reason" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="740" y="1280" width="215" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-shipment" value="Dispatch: Carrier / Tracking number&amp;#10;Correct tracking + reason" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1335" width="410" height="75" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-product" value="Product editor: Code / Name / Category&amp;#10;Price / Cost / Threshold / Status" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1425" width="410" height="50" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-stock" value="Stock: Quantity change / Reason / Reference&amp;#10;Apply adjustment  |  Low stock list" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1490" width="410" height="65" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="s-message" value="Confirmation / validation / unconfirmed result" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="545" y="1575" width="410" height="45" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="admin-tabs" value="Dashboard | Orders | Products | Low stock | Accounts&amp;#10;Audit trail | Rejected operations | Reports | Metadata" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1022" y="890" width="426" height="50" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-accounts" value="Account list&amp;#10;Login / Name / Role / Customer / Active" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="955" width="410" height="60" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-account-fields" value="Account editor&amp;#10;Login / Role / Initial password on creation&amp;#10;Display name / Contact e-mail / Customer name&amp;#10;Status" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1025" width="410" height="100" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-save" value="Create / Save" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1135" width="180" height="40" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-audit" value="Audit trail: Entity / Record ID&amp;#10;Time / Attribute / Old and new values&amp;#10;Changed by / System / Source / Reason" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1190" width="410" height="75" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-rejected" value="Rejected operations: Time / Operation&amp;#10;Person / System / Class / Code" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1275" width="410" height="55" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-reports" value="Reports: Warehouse status / Run sweep&amp;#10;Quarterly revenue and profit by region&amp;#10;Monthly sales: From / To / Run report" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1340" width="410" height="75" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-metadata" value="Metadata: Indicators / Workflow / Forms&amp;#10;Entitlements / Error catalog" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1425" width="410" height="50" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-detail" value="Read-only dashboard, orders, products&amp;#10;and low stock" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1485" width="410" height="70" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="a-message" value="Confirmation / validation / unconfirmed result" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;verticalAlign=middle;spacing=8;" vertex="1" parent="1"&gt;&lt;mxGeometry x="1030" y="1575" width="410" height="45" as="geometry" /&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="browser" target="app"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="response" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="app" target="browser"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="sql" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="app" target="db"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="rows" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="db" target="app"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="files-write" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.1;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="app" target="files"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;Array as="points"&gt;&lt;mxPoint x="606" y="410" /&gt;&lt;/Array&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="extract" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="db" target="sweep"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="load" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sweep" target="warehouse"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="publish" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="warehouse" target="reporting"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="import" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="reporting" target="powerbi"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="reports-read" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="reporting" target="app"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;        &lt;mxCell id="run-sweep" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#000000;endArrow=block;endFill=1;exitX=0.85;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="app" target="sweep"&gt;&lt;mxGeometry relative="1" as="geometry"&gt;&lt;Array as="points"&gt;&lt;mxPoint x="876" y="410" /&gt;&lt;/Array&gt;&lt;/mxGeometry&gt;&lt;/mxCell&gt;&#10;      &lt;/root&gt;&#10;    &lt;/mxGraphModel&gt;&#10;  &lt;/diagram&gt;&#10;&lt;/mxfile&gt;&#10;'>
 <rect width="100%" height="100%" fill="#ffffff"/>
-<rect x="20" y="220" width="240" height="157" rx="6" fill="#ffffff" stroke="#475569"/>
-<text x="30" y="244" font-size="13" font-weight="bold" fill="#0f172a">Browser</text>
-<text x="30" y="264" font-size="12" fill="#1e293b">HTML pages and plain JavaScript:</text>
-<text x="30" y="281" font-size="12" fill="#1e293b">dashboard, paged grids, forms</text>
-<text x="30" y="298" font-size="12" fill="#1e293b">built from metadata, charts,</text>
-<text x="30" y="315" font-size="12" fill="#1e293b">audit trail, reports.</text>
-<text x="30" y="332" font-size="12" fill="#1e293b">Holds only a signed cookie with</text>
-<text x="30" y="349" font-size="12" fill="#1e293b">an opaque session token and</text>
-<text x="30" y="366" font-size="12" fill="#1e293b">the CSRF token.</text>
-<rect x="380" y="180" width="330" height="191" rx="6" fill="#dbeafe" stroke="#475569"/>
-<text x="390" y="204" font-size="13" font-weight="bold" fill="#0f172a">Flask application service (app/)</text>
-<text x="390" y="224" font-size="12" fill="#1e293b">Sign-in: verifies the password hash,</text>
-<text x="390" y="241" font-size="12" fill="#1e293b">then asks MySQL for a session</text>
-<text x="390" y="258" font-size="12" fill="#1e293b">Entitlements from RoleEntitlement</text>
-<text x="390" y="275" font-size="12" fill="#1e293b">Grids: whitelisted filters, keyset</text>
-<text x="390" y="292" font-size="12" fill="#1e293b">pages, separate cached counts</text>
-<text x="390" y="309" font-size="12" fill="#1e293b">Forms and lookups from FormField</text>
-<text x="390" y="326" font-size="12" fill="#1e293b">and IndicatorValue</text>
-<text x="390" y="343" font-size="12" fill="#1e293b">Errors answered from ErrorCatalog</text>
-<text x="390" y="360" font-size="12" fill="#1e293b">JSON API under /api, CSP headers</text>
-<rect x="820" y="160" width="380" height="191" rx="6" fill="#ede9fe" stroke="#475569"/>
-<text x="830" y="184" font-size="13" font-weight="bold" fill="#0f172a">MySQL 8.4 operational database (ODS)</text>
-<text x="830" y="204" font-size="12" fill="#1e293b">Public procedures (SQL SECURITY DEFINER):</text>
-<text x="830" y="221" font-size="12" fill="#1e293b">resolve the person from AppSession,</text>
-<text x="830" y="238" font-size="12" fill="#1e293b">validate, change data, record history</text>
-<text x="830" y="255" font-size="12" fill="#1e293b">Business tables with constraints</text>
-<text x="830" y="272" font-size="12" fill="#1e293b">History tables and capture triggers</text>
-<text x="830" y="289" font-size="12" fill="#1e293b">Metadata tables: workflow, forms,</text>
-<text x="830" y="306" font-size="12" fill="#1e293b">indicators, entitlements, errors</text>
-<text x="830" y="323" font-size="12" fill="#1e293b">RejectedOperation (survives rollback)</text>
-<text x="830" y="340" font-size="12" fill="#1e293b">Views: v_audit_grid, v_order_summary</text>
-<rect x="1320" y="120" width="330" height="123" rx="6" fill="#fef3c7" stroke="#475569"/>
-<text x="1330" y="144" font-size="13" font-weight="bold" fill="#0f172a">Intraday sweep (warehouse/sweep.py)</text>
-<text x="1330" y="164" font-size="12" fill="#1e293b">On demand from the Reports page or</text>
-<text x="1330" y="181" font-size="12" fill="#1e293b">every N minutes from the command line.</text>
-<text x="1330" y="198" font-size="12" fill="#1e293b">Watermarks, fixed upper bound,</text>
-<text x="1330" y="215" font-size="12" fill="#1e293b">two-minute lookback, idempotent merge,</text>
-<text x="1330" y="232" font-size="12" fill="#1e293b">reconciliation with the ODS.</text>
-<rect x="1320" y="410" width="330" height="55" rx="6" fill="#f1f5f9" stroke="#475569"/>
-<text x="1330" y="434" font-size="13" font-weight="bold" fill="#0f172a">Landing zone</text>
-<text x="1330" y="454" font-size="12" fill="#1e293b">One CSV per table per sweep</text>
-<rect x="1740" y="120" width="290" height="89" rx="6" fill="#dcfce7" stroke="#475569"/>
-<text x="1750" y="144" font-size="13" font-weight="bold" fill="#0f172a">DuckDB warehouse file</text>
-<text x="1750" y="164" font-size="12" fill="#1e293b">Staging (every version), core (newest</text>
-<text x="1750" y="181" font-size="12" fill="#1e293b">version), type 2 dimensions,</text>
-<text x="1750" y="198" font-size="12" fill="#1e293b">watermarks and sweep log</text>
-<rect x="1740" y="420" width="290" height="89" rx="6" fill="#dcfce7" stroke="#475569"/>
-<text x="1750" y="444" font-size="13" font-weight="bold" fill="#0f172a">DuckDB reporting file</text>
-<text x="1750" y="464" font-size="12" fill="#1e293b">Star schema: fact_sales and</text>
-<text x="1750" y="481" font-size="12" fill="#1e293b">dimensions, quarterly and monthly</text>
-<text x="1750" y="498" font-size="12" fill="#1e293b">aggregates, data-as-of time</text>
-<rect x="2070" y="440" width="230" height="106" rx="6" fill="#ffffff" stroke="#475569"/>
-<text x="2080" y="464" font-size="13" font-weight="bold" fill="#0f172a">Power BI import (simulated)</text>
-<text x="2080" y="484" font-size="12" fill="#1e293b">powerbi_pull.py prints every</text>
-<text x="2080" y="501" font-size="12" fill="#1e293b">report and saves evidence;</text>
-<text x="2080" y="518" font-size="12" fill="#1e293b">the Reports page reads the</text>
-<text x="2080" y="535" font-size="12" fill="#1e293b">same file read-only.</text>
-<rect x="820" y="640" width="380" height="106" rx="6" fill="#fef3c7" stroke="#475569"/>
-<text x="830" y="664" font-size="13" font-weight="bold" fill="#0f172a">Build (build/build_database.py)</text>
-<text x="830" y="684" font-size="12" fill="#1e293b">Checks the Git tag and manifest, runs</text>
-<text x="830" y="701" font-size="12" fill="#1e293b">the scripts in order, generates the</text>
-<text x="830" y="718" font-size="12" fill="#1e293b">history tables, validates, records</text>
-<text x="830" y="735" font-size="12" fill="#1e293b">SchemaVersion. Uses the build account.</text>
-<rect x="380" y="640" width="330" height="123" rx="6" fill="#fef3c7" stroke="#475569"/>
-<text x="390" y="664" font-size="13" font-weight="bold" fill="#0f172a">Data tools (tools/)</text>
-<text x="390" y="684" font-size="12" fill="#1e293b">generate_data.py: 18 months, 120,000</text>
-<text x="390" y="701" font-size="12" fill="#1e293b">orders, written as a labelled backfill</text>
-<text x="390" y="718" font-size="12" fill="#1e293b">simulate_activity.py: intraday activity</text>
-<text x="390" y="735" font-size="12" fill="#1e293b">through the procedures</text>
-<text x="390" y="752" font-size="12" fill="#1e293b">performance_study.py: plans, timings</text>
-<rect x="1320" y="640" width="330" height="89" rx="6" fill="#fef3c7" stroke="#475569"/>
-<text x="1330" y="664" font-size="13" font-weight="bold" fill="#0f172a">Tests (tests/)</text>
-<text x="1330" y="684" font-size="12" fill="#1e293b">test_database.py, test_app.py,</text>
-<text x="1330" y="701" font-size="12" fill="#1e293b">test_warehouse.py, test_build.py:</text>
-<text x="1330" y="718" font-size="12" fill="#1e293b">run against a disposable build</text>
-<polyline points="260,330 380,330" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="260,330 271,336 271,324" fill="#64748b"/>
-<polygon points="380,330 369,324 369,336" fill="#64748b"/>
-<rect x="260.14" y="274" width="119.72" height="32" fill="#ffffff" opacity="0.92"/>
-<text x="320" y="287" font-size="10.5" text-anchor="middle" fill="#334155">HTTPS: pages, JSON,</text>
-<text x="320" y="301" font-size="10.5" text-anchor="middle" fill="#334155">cookie + CSRF token</text>
-<polyline points="710,300 820,300" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="710,300 721,306 721,294" fill="#64748b"/>
-<polygon points="820,300 809,294 809,306" fill="#64748b"/>
-<rect x="693.38" y="395" width="143.24" height="60" fill="#ffffff" opacity="0.92"/>
-<text x="765" y="408" font-size="10.5" text-anchor="middle" fill="#334155">application account</text>
-<text x="765" y="422" font-size="10.5" text-anchor="middle" fill="#334155">(runtime role): EXECUTE</text>
-<text x="765" y="436" font-size="10.5" text-anchor="middle" fill="#334155">public procedures,</text>
-<text x="765" y="450" font-size="10.5" text-anchor="middle" fill="#334155">SELECT views</text>
-<polyline points="1200,200 1320,200" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="1320,200 1309,194 1309,206" fill="#64748b"/>
-<rect x="1206.02" y="224" width="107.96" height="32" fill="#ffffff" opacity="0.92"/>
-<text x="1260" y="237" font-size="10.5" text-anchor="middle" fill="#334155">warehouse account</text>
-<text x="1260" y="251" font-size="10.5" text-anchor="middle" fill="#334155">(read-only)</text>
-<polyline points="1485,243 1485,410" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="1485,410 1491,399 1479,399" fill="#64748b"/>
-<polyline points="1650,440 1695,440 1695,200 1740,200" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="1740,200 1729,194 1729,206" fill="#64748b"/>
-<rect x="1667.48" y="314" width="55.04" height="32" fill="#ffffff" opacity="0.92"/>
-<text x="1695" y="327" font-size="10.5" text-anchor="middle" fill="#334155">load and</text>
-<text x="1695" y="341" font-size="10.5" text-anchor="middle" fill="#334155">merge</text>
-<polyline points="1885,209 1885,420" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="1885,420 1891,409 1879,409" fill="#64748b"/>
-<rect x="1860.42" y="321" width="49.16" height="18" fill="#ffffff" opacity="0.92"/>
-<text x="1885" y="334" font-size="10.5" text-anchor="middle" fill="#334155">publish</text>
-<polyline points="2030,500 2070,500" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="2070,500 2059,494 2059,506" fill="#64748b"/>
-<polyline points="545,180 545,70 2050,70 2050,440 2030,440" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="6 4"/>
-<polygon points="2030,440 2041,446 2041,434" fill="#64748b"/>
-<rect x="984.32" y="61" width="431.36" height="18" fill="#ffffff" opacity="0.92"/>
-<text x="1200" y="74" font-size="10.5" text-anchor="middle" fill="#334155">Reports page: warehouse status, sweep button, report queries (read-only)</text>
-<polyline points="1010,640 1010,351" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="1010,351 1004,362 1016,362" fill="#64748b"/>
-<rect x="967.78" y="591" width="84.44" height="18" fill="#ffffff" opacity="0.92"/>
-<text x="1010" y="604" font-size="10.5" text-anchor="middle" fill="#334155">build account</text>
-<polyline points="600,640 600,580 880,580 880,351" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="880,351 874,362 886,362" fill="#64748b"/>
-<rect x="699.84" y="564" width="90.32" height="32" fill="#ffffff" opacity="0.92"/>
-<text x="745" y="577" font-size="10.5" text-anchor="middle" fill="#334155">application or</text>
-<text x="745" y="591" font-size="10.5" text-anchor="middle" fill="#334155">build account</text>
-<polyline points="1485,640 1485,580 1140,580 1140,351" fill="none" stroke="#64748b" stroke-width="2.5"/>
-<polygon points="1140,351 1134,362 1146,362" fill="#64748b"/>
+<text x="750" y="40.9" font-size="24" xml:space="preserve" text-anchor="middle" font-weight="bold">E-commerce Order Tracking Dashboard</text>
+<text x="50" y="92.5" font-size="20" xml:space="preserve" font-weight="bold">Architecture and data flow</text>
+<rect x="40" y="155" width="330" height="130" fill="#ffffff" stroke="#000000"/>
+<text x="205" y="214.6" font-size="16" xml:space="preserve" text-anchor="middle">Browser</text>
+<text x="205" y="233.6" font-size="16" xml:space="preserve" text-anchor="middle">Customer / Staff / Administrator</text>
+<rect x="570" y="155" width="360" height="130" fill="#ffffff" stroke="#000000"/>
+<text x="750" y="195.6" font-size="16" xml:space="preserve" text-anchor="middle">Flask application</text>
+<text x="750" y="214.6" font-size="16" xml:space="preserve" text-anchor="middle">Authentication and authorization</text>
+<text x="750" y="233.6" font-size="16" xml:space="preserve" text-anchor="middle">Dashboard, grids, metadata-driven forms</text>
+<text x="750" y="252.6" font-size="16" xml:space="preserve" text-anchor="middle">API handlers, audit trail, and reports</text>
+<rect x="1130" y="155" width="330" height="130" fill="#ffffff" stroke="#000000"/>
+<text x="1295" y="195.6" font-size="16" xml:space="preserve" text-anchor="middle">MySQL database</text>
+<text x="1295" y="214.6" font-size="16" xml:space="preserve" text-anchor="middle">Tables, views, procedures, triggers</text>
+<text x="1295" y="233.6" font-size="16" xml:space="preserve" text-anchor="middle">Business records, metadata, sessions</text>
+<text x="1295" y="252.6" font-size="16" xml:space="preserve" text-anchor="middle">Per-table history (audit trail)</text>
+<text x="470" y="150.9" font-size="14" xml:space="preserve" text-anchor="middle">Credentials / input</text>
+<text x="470" y="167.9" font-size="14" xml:space="preserve" text-anchor="middle">HTTPS</text>
+<text x="470" y="270.4" font-size="14" xml:space="preserve" text-anchor="middle">Results / safe errors</text>
+<text x="1030" y="150.9" font-size="14" xml:space="preserve" text-anchor="middle">Bound SQL / calls</text>
+<text x="1030" y="167.9" font-size="14" xml:space="preserve" text-anchor="middle">TLS for remote access</text>
+<text x="1030" y="270.4" font-size="14" xml:space="preserve" text-anchor="middle">Rows / commit result</text>
+<rect x="40" y="370" width="330" height="80" fill="#ffffff" stroke="#000000"/>
+<text x="205" y="404.6" font-size="16" xml:space="preserve" text-anchor="middle">Application host files</text>
+<text x="205" y="423.6" font-size="16" xml:space="preserve" text-anchor="middle">Protected failure log</text>
+<text x="480" y="395.4" font-size="14" xml:space="preserve" text-anchor="middle">Failures</text>
+<rect x="1130" y="370" width="330" height="80" fill="#ffffff" stroke="#000000"/>
+<text x="1295" y="404.6" font-size="16" xml:space="preserve" text-anchor="middle">Intraday sweep</text>
+<text x="1295" y="423.6" font-size="16" xml:space="preserve" text-anchor="middle">On demand or every N minutes</text>
+<rect x="1130" y="530" width="330" height="80" fill="#ffffff" stroke="#000000"/>
+<text x="1295" y="564.6" font-size="16" xml:space="preserve" text-anchor="middle">DuckDB warehouse</text>
+<text x="1295" y="583.6" font-size="16" xml:space="preserve" text-anchor="middle">Staging, core, type 2 dimensions</text>
+<rect x="570" y="530" width="360" height="80" fill="#ffffff" stroke="#000000"/>
+<text x="750" y="564.6" font-size="16" xml:space="preserve" text-anchor="middle">DuckDB reporting database</text>
+<text x="750" y="583.6" font-size="16" xml:space="preserve" text-anchor="middle">Star schema and aggregates</text>
+<rect x="40" y="530" width="330" height="80" fill="#ffffff" stroke="#000000"/>
+<text x="205" y="564.6" font-size="16" xml:space="preserve" text-anchor="middle">Power BI import (simulated)</text>
+<text x="205" y="583.6" font-size="16" xml:space="preserve" text-anchor="middle">powerbi_pull.py report queries</text>
+<text x="1212.5" y="317.9" font-size="14" xml:space="preserve" text-anchor="middle">History changes</text>
+<text x="1212.5" y="334.9" font-size="14" xml:space="preserve" text-anchor="middle">read-only account</text>
+<text x="1212.5" y="493.4" font-size="14" xml:space="preserve" text-anchor="middle">Load and merge</text>
+<text x="1030" y="557.4" font-size="14" xml:space="preserve" text-anchor="middle">Publish</text>
+<text x="470" y="557.4" font-size="14" xml:space="preserve" text-anchor="middle">Import</text>
+<text x="814" y="350.9" font-size="14" xml:space="preserve" text-anchor="middle">Reports page</text>
+<text x="814" y="367.9" font-size="14" xml:space="preserve" text-anchor="middle">(read-only)</text>
+<text x="1030" y="395.4" font-size="14" xml:space="preserve" text-anchor="middle">Run sweep</text>
+<text x="50" y="675" font-size="20" xml:space="preserve" font-weight="bold">Interface wireframes</text>
+<rect x="40" y="705" width="1420" height="95" fill="#ffffff" stroke="#000000"/>
+<text x="65" y="744.3" font-size="18" xml:space="preserve" font-weight="bold">Sign-in</text>
+<rect x="215" y="728" width="300" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="225" y="751.75" font-size="15" xml:space="preserve">Login name</text>
+<rect x="540" y="728" width="300" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="550" y="751.75" font-size="15" xml:space="preserve">Password</text>
+<rect x="865" y="728" width="140" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="935" y="751.75" font-size="15" xml:space="preserve" text-anchor="middle" font-weight="bold">Sign in</text>
+<text x="1230" y="751.75" font-size="15" xml:space="preserve" text-anchor="middle">Validation / sign-in message</text>
+<rect x="40" y="830" width="450" height="815" fill="#ffffff" stroke="#000000"/>
+<text x="62" y="866.3" font-size="18" xml:space="preserve" font-weight="bold">Customer</text>
+<rect x="375" y="847" width="100" height="30" fill="#ffffff" stroke="#000000"/>
+<text x="425" y="865.4" font-size="14" xml:space="preserve" text-anchor="middle">Sign out</text>
+<rect x="525" y="830" width="450" height="815" fill="#ffffff" stroke="#000000"/>
+<text x="547" y="866.3" font-size="18" xml:space="preserve" font-weight="bold">Staff</text>
+<rect x="860" y="847" width="100" height="30" fill="#ffffff" stroke="#000000"/>
+<text x="910" y="865.4" font-size="14" xml:space="preserve" text-anchor="middle">Sign out</text>
+<rect x="1010" y="830" width="450" height="815" fill="#ffffff" stroke="#000000"/>
+<text x="1032" y="866.3" font-size="18" xml:space="preserve" font-weight="bold">Administrator</text>
+<rect x="1345" y="847" width="100" height="30" fill="#ffffff" stroke="#000000"/>
+<text x="1395" y="865.4" font-size="14" xml:space="preserve" text-anchor="middle">Sign out</text>
+<rect x="52" y="890" width="426" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="62" y="913.75" font-size="15" xml:space="preserve">Shop  |  My orders</text>
+<rect x="60" y="950" width="410" height="110" fill="#ffffff" stroke="#000000"/>
+<text x="70" y="990.75" font-size="15" xml:space="preserve">Products: Category / Name / Price / Available</text>
+<text x="70" y="1008.75" font-size="15" xml:space="preserve">Quantity / Add to order</text>
+<text x="70" y="1026.75" font-size="15" xml:space="preserve">Your order: Lines / Total</text>
+<rect x="60" y="1080" width="410" height="35" fill="#ffffff" stroke="#000000"/>
+<text x="70" y="1101.25" font-size="15" xml:space="preserve">Recipient name</text>
+<rect x="60" y="1125" width="410" height="75" fill="#ffffff" stroke="#000000"/>
+<text x="70" y="1157.25" font-size="15" xml:space="preserve">Street address</text>
+<text x="70" y="1175.25" font-size="15" xml:space="preserve">City / Country / State / Postal code</text>
+<rect x="60" y="1210" width="410" height="35" fill="#ffffff" stroke="#000000"/>
+<text x="70" y="1231.25" font-size="15" xml:space="preserve">Submission reference (generated)</text>
+<rect x="60" y="1255" width="180" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="150" y="1278.75" font-size="15" xml:space="preserve" text-anchor="middle" font-weight="bold">Place order</text>
+<rect x="60" y="1315" width="410" height="45" fill="#ffffff" stroke="#000000"/>
+<text x="70" y="1340.9" font-size="14" xml:space="preserve">My orders: Order / Submitted / Status / Value</text>
+<rect x="60" y="1375" width="410" height="180" fill="#ffffff" stroke="#000000"/>
+<text x="70" y="1441.75" font-size="15" xml:space="preserve">Selected order</text>
+<text x="70" y="1459.75" font-size="15" xml:space="preserve">Lines / Accepted prices / Address</text>
+<text x="70" y="1477.75" font-size="15" xml:space="preserve">Status timeline / Shipment tracking</text>
+<text x="70" y="1495.75" font-size="15" xml:space="preserve">Cancel my order + reason (pending only)</text>
+<rect x="60" y="1575" width="410" height="45" fill="#ffffff" stroke="#000000"/>
+<text x="70" y="1600.9" font-size="14" xml:space="preserve">Confirmation / validation / unconfirmed result</text>
+<rect x="537" y="890" width="426" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="547" y="913.75" font-size="15" xml:space="preserve">Dashboard  |  Orders  |  Products  |  Low stock</text>
+<rect x="545" y="950" width="410" height="75" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="973.9" font-size="14" xml:space="preserve">Dashboard: Day / Today / Previous / Next</text>
+<text x="555" y="990.9" font-size="14" xml:space="preserve">Metric tiles and charts</text>
+<text x="555" y="1007.9" font-size="14" xml:space="preserve">Click a tile or bar to open the order grid</text>
+<rect x="545" y="1040" width="410" height="45" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="1065.9" font-size="14" xml:space="preserve">Filters: Status / Dates / State / Category / Customer</text>
+<rect x="545" y="1100" width="410" height="75" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="1132.4" font-size="14" xml:space="preserve">Order grid, paged</text>
+<text x="555" y="1149.4" font-size="14" xml:space="preserve">Order / Submitted / Customer / State / Status / Value</text>
+<rect x="545" y="1190" width="410" height="75" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="1222.25" font-size="15" xml:space="preserve">Selected order</text>
+<text x="555" y="1240.25" font-size="15" xml:space="preserve">Lines / Address / Value / History</text>
+<rect x="545" y="1280" width="180" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="635" y="1303.75" font-size="15" xml:space="preserve" text-anchor="middle" font-weight="bold">Mark ready to ship</text>
+<rect x="740" y="1280" width="215" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="847.5" y="1303.75" font-size="15" xml:space="preserve" text-anchor="middle" font-weight="bold">Cancel order + reason</text>
+<rect x="545" y="1335" width="410" height="75" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="1367.25" font-size="15" xml:space="preserve">Dispatch: Carrier / Tracking number</text>
+<text x="555" y="1385.25" font-size="15" xml:space="preserve">Correct tracking + reason</text>
+<rect x="545" y="1425" width="410" height="50" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="1444.9" font-size="14" xml:space="preserve">Product editor: Code / Name / Category</text>
+<text x="555" y="1461.9" font-size="14" xml:space="preserve">Price / Cost / Threshold / Status</text>
+<rect x="545" y="1490" width="410" height="65" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="1517.4" font-size="14" xml:space="preserve">Stock: Quantity change / Reason / Reference</text>
+<text x="555" y="1534.4" font-size="14" xml:space="preserve">Apply adjustment  |  Low stock list</text>
+<rect x="545" y="1575" width="410" height="45" fill="#ffffff" stroke="#000000"/>
+<text x="555" y="1600.9" font-size="14" xml:space="preserve">Confirmation / validation / unconfirmed result</text>
+<rect x="1022" y="890" width="426" height="50" fill="#ffffff" stroke="#000000"/>
+<text x="1032" y="909.9" font-size="14" xml:space="preserve">Dashboard | Orders | Products | Low stock | Accounts</text>
+<text x="1032" y="926.9" font-size="14" xml:space="preserve">Audit trail | Rejected operations | Reports | Metadata</text>
+<rect x="1030" y="955" width="410" height="60" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="979.75" font-size="15" xml:space="preserve">Account list</text>
+<text x="1040" y="997.75" font-size="15" xml:space="preserve">Login / Name / Role / Customer / Active</text>
+<rect x="1030" y="1025" width="410" height="100" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="1052.9" font-size="14" xml:space="preserve">Account editor</text>
+<text x="1040" y="1069.9" font-size="14" xml:space="preserve">Login / Role / Initial password on creation</text>
+<text x="1040" y="1086.9" font-size="14" xml:space="preserve">Display name / Contact e-mail / Customer name</text>
+<text x="1040" y="1103.9" font-size="14" xml:space="preserve">Status</text>
+<rect x="1030" y="1135" width="180" height="40" fill="#ffffff" stroke="#000000"/>
+<text x="1120" y="1158.75" font-size="15" xml:space="preserve" text-anchor="middle" font-weight="bold">Create / Save</text>
+<rect x="1030" y="1190" width="410" height="75" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="1213.9" font-size="14" xml:space="preserve">Audit trail: Entity / Record ID</text>
+<text x="1040" y="1230.9" font-size="14" xml:space="preserve">Time / Attribute / Old and new values</text>
+<text x="1040" y="1247.9" font-size="14" xml:space="preserve">Changed by / System / Source / Reason</text>
+<rect x="1030" y="1275" width="410" height="55" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="1297.4" font-size="14" xml:space="preserve">Rejected operations: Time / Operation</text>
+<text x="1040" y="1314.4" font-size="14" xml:space="preserve">Person / System / Class / Code</text>
+<rect x="1030" y="1340" width="410" height="75" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="1363.9" font-size="14" xml:space="preserve">Reports: Warehouse status / Run sweep</text>
+<text x="1040" y="1380.9" font-size="14" xml:space="preserve">Quarterly revenue and profit by region</text>
+<text x="1040" y="1397.9" font-size="14" xml:space="preserve">Monthly sales: From / To / Run report</text>
+<rect x="1030" y="1425" width="410" height="50" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="1444.9" font-size="14" xml:space="preserve">Metadata: Indicators / Workflow / Forms</text>
+<text x="1040" y="1461.9" font-size="14" xml:space="preserve">Entitlements / Error catalog</text>
+<rect x="1030" y="1485" width="410" height="70" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="1514.9" font-size="14" xml:space="preserve">Read-only dashboard, orders, products</text>
+<text x="1040" y="1531.9" font-size="14" xml:space="preserve">and low stock</text>
+<rect x="1030" y="1575" width="410" height="45" fill="#ffffff" stroke="#000000"/>
+<text x="1040" y="1600.9" font-size="14" xml:space="preserve">Confirmation / validation / unconfirmed result</text>
+<polyline points="370,187.5 570,187.5" fill="none" stroke="#000000"/>
+<polygon points="570,187.5 560,183.5 560,191.5" fill="#000000" stroke="#000000"/>
+<polyline points="570,252.5 370,252.5" fill="none" stroke="#000000"/>
+<polygon points="370,252.5 380,256.5 380,248.5" fill="#000000" stroke="#000000"/>
+<polyline points="930,187.5 1130,187.5" fill="none" stroke="#000000"/>
+<polygon points="1130,187.5 1120,183.5 1120,191.5" fill="#000000" stroke="#000000"/>
+<polyline points="1130,252.5 930,252.5" fill="none" stroke="#000000"/>
+<polygon points="930,252.5 940,256.5 940,248.5" fill="#000000" stroke="#000000"/>
+<polyline points="606,285 606,410 370,410" fill="none" stroke="#000000"/>
+<polygon points="370,410 380,414 380,406" fill="#000000" stroke="#000000"/>
+<polyline points="1295,285 1295,370" fill="none" stroke="#000000"/>
+<polygon points="1295,370 1299,360 1291,360" fill="#000000" stroke="#000000"/>
+<polyline points="1295,450 1295,530" fill="none" stroke="#000000"/>
+<polygon points="1295,530 1299,520 1291,520" fill="#000000" stroke="#000000"/>
+<polyline points="1130,570 930,570" fill="none" stroke="#000000"/>
+<polygon points="930,570 940,574 940,566" fill="#000000" stroke="#000000"/>
+<polyline points="570,570 370,570" fill="none" stroke="#000000"/>
+<polygon points="370,570 380,574 380,566" fill="#000000" stroke="#000000"/>
+<polyline points="750,530 750,285" fill="none" stroke="#000000"/>
+<polygon points="750,285 746,295 754,295" fill="#000000" stroke="#000000"/>
+<polyline points="876,285 876,410 1130,410" fill="none" stroke="#000000"/>
+<polygon points="1130,410 1120,406 1120,414" fill="#000000" stroke="#000000"/>
 </svg>

@@ -42,11 +42,11 @@ The system supports one retailer, one inventory location, USD prices, UTC event 
 
 ### 4.1 Architecture, data flow, and wireframes
 
-![System architecture and data flow](SystemDesign.svg)
+![System architecture, order and warehouse data flows, and dashboard wireframes](SystemDesign.svg)
 
 Editable source: [SystemDesign.drawio](SystemDesign.drawio).
 
-The drawing shows the components, the three database identities (application, warehouse, build), and the operational and warehouse data flows. Screenshots of each page are in `docs/evidence/screenshots/`. All pages provide sign-out and operation/error messages. The backend enforces permissions and confirms success only after commit; unavailable data is not displayed as an empty result.
+The drawing shows application/database boundaries, request/result flows, the intraday warehouse flow, and role-specific page layouts. Screenshots of each page are in `docs/evidence/screenshots/`. All pages provide sign-out and operation/error messages. The backend enforces permissions and confirms success only after commit; unavailable data is not displayed as an empty result.
 
 ### 4.2 API design
 
