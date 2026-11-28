@@ -1,0 +1,276 @@
+Verification of release tag v2.0.0-rc1 (commit c3b29f26f2478c6da9a4a47cb443d832cd35d455), 2026-11-27 00:04 UTC
+Python 3.13.18, DuckDB 2.0.1
+
+== bash build/build_database.sh FF0E E-commerce-tracking-dashboard v2.0.0-rc1 verify_rc1 --source . ==
+START tag=v2.0.0-rc1 database=verify_rc1
+MySQL server=8.4.13; client=mysql  Ver 8.4.13 for Linux on x86_64 (MySQL Community Server - GPL)
+Verified tag=v2.0.0-rc1 commit=c3b29f26f2478c6da9a4a47cb443d832cd35d455
+START database/00_create_database.sql
+PASS database/00_create_database.sql
+START database/01_schema/010_reference_tables.sql
+PASS database/01_schema/010_reference_tables.sql
+START database/01_schema/020_core_tables.sql
+PASS database/01_schema/020_core_tables.sql
+START database/01_schema/030_relationship_tables.sql
+PASS database/01_schema/030_relationship_tables.sql
+START database/01_schema/040_metadata_tables.sql
+PASS database/01_schema/040_metadata_tables.sql
+START database/01_schema/050_audit_configuration.sql
+PASS database/01_schema/050_audit_configuration.sql
+START database/01_schema/060_history_tables.py
+Generated generated/060_history_tables.sql (937 lines)
+PASS database/01_schema/060_history_tables.py
+START database/02_programmability/010_views.sql
+PASS database/02_programmability/010_views.sql
+START database/02_programmability/020_functions.sql
+PASS database/02_programmability/020_functions.sql
+START database/02_programmability/030_procedures.sql
+PASS database/02_programmability/030_procedures.sql
+START database/02_programmability/040_triggers.sql
+PASS database/02_programmability/040_triggers.sql
+START database/03_security/010_grants.sql
+PASS database/03_security/010_grants.sql
+START database/04_seed/010_reference_data.sql
+PASS database/04_seed/010_reference_data.sql
+START database/04_seed/020_sample_data.sql
+1	2026-11-27 08:05:04.813593
+2	NULL
+3	NULL
+4	NULL
+5	NULL
+2	2026-11-27 08:05:04.823605
+1	NULL
+2	NULL
+3	NULL
+0	20	0	1	NULL
+0	20	0	2	NULL
+0	3	0	3	warning:low_stock
+3	2026-11-27 08:05:04.839256
+4	2026-11-27 08:05:04.840419
+1	55.00	PENDING	0	NULL
+1	PENDING	READY_TO_SHIP	MARK_READY	NULL
+1	READY_TO_SHIP	SHIPPED	DISPATCH	NULL
+2	40.00	PENDING	0	NULL
+2	PENDING	READY_TO_SHIP	MARK_READY	NULL
+2	READY_TO_SHIP	SHIPPED	DISPATCH	NULL
+1
+1
+1
+1
+PASS database/04_seed/020_sample_data.sql
+START database/05_validation/010_object_validation.sql
+Object validation passed
+PASS database/05_validation/010_object_validation.sql
+START database/05_validation/020_data_validation.sql
+Data validation passed
+PASS database/05_validation/020_data_validation.sql
+START database/05_validation/030_smoke_tests.sql
+1	SHIPPED	55.00
+2	SHIPPED	40.00
+3	PLOW	Cable	ELECTRONICS	3	3
+2026-11	2	95.00	43.50
+2026-11-27 00:05:04.844288	OrderHeader	1	StatusCode	NULL	PENDING	4	BUILD
+2026-11-27 00:05:04.850342	OrderHeader	1	StatusCode	PENDING	READY_TO_SHIP	2	BUILD
+2026-11-27 00:05:04.855351	Shipment	1	Carrier	NULL	UPS	2	BUILD
+2026-11-27 00:05:04.855351	Shipment	1	TrackingNumber	NULL	DEMO-001	2	BUILD
+2026-11-27 00:05:04.855351	OrderHeader	1	StatusCode	READY_TO_SHIP	SHIPPED	2	BUILD
+1	SIMPLE	OrderHeader	NULL	ref	uq_orderheader_submissionreference,ix_order_customer_time	ix_order_customer_time	4	const	1	100.00	Backward index scan
+Smoke tests passed
+PASS database/05_validation/030_smoke_tests.sql
+BUILD SUCCEEDED; application database user=verify_rc1_app; role=verify_rc1_app_runtime; warehouse user=verify_rc1_etl
+Log file: /tmp/work/buildruns/20261127T000451Z-3caff068/build.log
+
+== python3 tests/test_database.py --disposable-db verify_rc1 ==
+PASS Fresh seed: five accounts, two shipped orders, $95
+PASS T-31 runtime direct update denied
+PASS T-31 runtime cannot alter history
+PASS T-31 runtime cannot delete history
+PASS T-31 private helper execute denied
+PASS T-31 runtime cannot read session hashes
+PASS T-52 forged session token rejected
+PASS T-52 forged attempt logged with an unknown actor
+PASS T-52 a session cannot be used by another MySQL account
+PASS T-53 presetting @audit_actor cannot change the recorded person
+PASS T-53 history records the system identity of the application
+PASS T-07 administrator cannot adjust stock
+PASS T-07 denied attempt logged against the administrator
+PASS T-54 removing an entitlement row blocks the operation
+PASS T-54 restoring the row allows it again
+PASS T-03 normalized duplicate product code
+PASS T-11 overprecision price
+PASS T-55 unknown category rejected
+PASS T-55 one INSERT makes a new category valid
+PASS T-11 fractional stock adjustment
+PASS T-05 invalid boolean
+PASS T-04 blank product name
+PASS T-05 overlength text
+PASS T-17/T-33 adjustment replay is unchanged
+PASS T-34 changed adjustment reference
+PASS T-34 NULL product cannot replay adjustment
+PASS T-35 adjustment reference is scoped
+PASS T-18 negative stock
+PASS T-17 adjustment reason is stored in the inventory history
+PASS T-12 empty order
+PASS T-13 duplicate product
+PASS T-11 fractional quantity
+PASS T-56 region outside the REGION_US domain
+PASS T-56 country outside the COUNTRY domain
+PASS T-14/T-19 later line failure
+PASS T-19 entire failed order and its history rolled back
+PASS T-57 staff cannot place an order
+PASS T-10 accepted $55 order
+PASS T-10 accepted unit cost copied from the product
+PASS T-10 submission time comes from the database clock
+PASS T-15/T-33 replay uses accepted price and unordered lines
+PASS T-34 changed order reference
+PASS T-22 skip readiness
+PASS T-58 customer cannot take a staff action
+PASS T-58 unknown action rejected
+PASS T-59 dispatch form requires a tracking number
+PASS T-59 dispatch form rejects fields it does not define
+PASS T-59 carrier must come from the CARRIER domain
+PASS T-23 trigger ships without stock change
+PASS T-24 duplicate shipment
+PASS T-28 shipped cancellation
+PASS T-29 tracking correction retains dispatch time and records the reason
+PASS T-49 audit grid shows the whole lifecycle with both identities
+PASS T-49 customer timeline shows statuses only
+PASS T-59 cancellation requires a reason
+PASS T-26 cancellation restores stock
+PASS T-27 repeat cancellation
+PASS T-27 no repeated stock or history change
+PASS T-60 status guard blocks a direct status change outside the workflow
+PASS T-61 customer self-cancel is off by default
+PASS T-61 a customer cannot act on another customer's order
+PASS T-61 activating the transition row lets the customer cancel
+PASS T-20 history write failure
+PASS T-20 history failure rolls back the business data
+PASS T-62 the failed attempt survives the rollback in RejectedOperation
+PASS T-36 failed reference can be retried
+PASS T-37 competing orders cannot oversell
+PASS T-39 dispatch and cancellation serialize
+PASS T-32 session termination rolls back stock and history
+PASS T-01 primary key
+PASS T-02 foreign key
+PASS T-04 NOT NULL
+PASS T-05 CHECK
+PASS T-63 history cannot be edited even by the build account
+PASS T-63 history cannot be deleted even by the build account
+PASS T-08 inactive staff cannot mutate
+PASS T-08 deactivation ends an already open page
+PASS Activation history uses the normalized boolean
+PASS T-64 session info returns the signed-in person
+PASS T-64 a signed-out token cannot be used again
+PASS T-65 every live row matches its open history version
+PASS T-65 the LAG grid and the pointer grid agree
+PASS Final required-child and shipment consistency
+PASS Final stock reconciliation: adjustments minus units on orders that were not cancelled
+84 checks passed on MySQL 8.4.13 at 2026-11-27 00:05 UTC
+(exit status 0)
+
+== python3 tests/test_app.py --disposable-db verify_rc1 ==
+PASS T-76 an API request without a session gets 401 and the catalog code
+PASS T-76 a page request without a session goes to sign-in
+PASS T-66 a wrong password and an unknown login get the same refusal
+PASS T-66 each role lands on its first entitled screen
+PASS T-53 the person comes from the database session, not from the browser
+PASS T-67 the signed-in role carries its entitlements from RoleEntitlement
+PASS T-67 the menu lists only entitled screens
+PASS T-67 an unentitled page is refused and the refusal is recorded
+PASS T-67 deleting an entitlement row closes the screen on the next request; inserting it reopens it
+PASS T-72 the product form is validated from FormField with a message per field
+PASS T-72 a field the form does not define is refused
+PASS T-51 staff create a product through the API
+PASS T-51 staff add stock, and a repeated submission returns the original result with a warning
+PASS T-51 a customer cannot reach a staff procedure through its endpoint
+PASS T-46 a write without the CSRF token is refused before it reaches the database
+PASS T-56 the state must come from REGION_{country}, checked in the application too
+PASS T-74 a database rejection comes back with the catalog class, status and message
+PASS T-74 the reference on the error matches the RejectedOperation row
+PASS T-51 a customer places an order through the API
+PASS T-30 a customer sees own order without cost, profit, or the audit events
+PASS T-30 another customer's order looks exactly like a missing one
+PASS T-30 a customer cannot act on another customer's order
+PASS T-30 the order grid is scoped to the customer on the server
+PASS T-30 a staff-only filter is refused for a customer
+PASS T-73 the actions offered are the active transition rows for the role and status
+PASS T-73 a customer pressing a staff action is refused by the procedure
+PASS T-73 activating one transition row lets customers cancel their own pending orders, with no code change
+PASS T-51 staff mark the order ready
+PASS T-59 the dispatch form needs a tracking number, reported on that field
+PASS T-71 a carrier inserted into IndicatorValue is offered at once, with no restart
+PASS T-71 the new carrier is accepted by the form and by the procedure
+PASS T-71 once deactivated, the carrier is refused for new input
+PASS T-74 a stale page (the order already moved on) gets conflict:status, recorded with its reference
+PASS T-51 the administrator has no workflow actions and is refused at the endpoint
+PASS T-77 the record timeline shows every status change with the person and source
+PASS T-77 the reference returned by an action is the correlation ID on its history rows
+PASS T-77 the snapshot as of the ready time shows READY_TO_SHIP and no shipment yet
+PASS T-77 the audit grid filters one record through the typed root columns
+PASS T-77 metadata changes are audited too, under the maintainer's MySQL account
+PASS T-49 staff cannot open the audit trail
+PASS T-68 keyset pages join up with no gap or duplicate
+PASS T-68 a malformed page cursor is refused
+PASS T-69 the row count matches SQL and is then served from the short cache
+PASS T-46 SQL-like and wildcard filter text is matched literally
+PASS T-46 a non-numeric number filter and a filter outside the whitelist are refused
+PASS T-70 the numbered audit pages stop at the depth cap
+PASS T-78 the dashboard counts match SQL for the day
+PASS T-78 a malformed dashboard date is refused
+PASS T-41 RQ-03 through the API matches v_shipped_order_value
+PASS T-42 a reversed date range is refused
+PASS T-51 staff cannot run the administrator reports
+PASS T-80 the warehouse status says when no sweep has run yet
+PASS T-80 a failed sweep returns the retryable catalog error, and the status lists it with its reason
+PASS T-09 the read-only role cannot be changed through the edit form
+PASS T-79 a customer account can be edited, with the profile name the form shows for customers
+PASS T-08 deactivation ends a page that is already open
+PASS T-08 a signed-out cookie cannot be replayed
+PASS T-75 pages send a strict content security policy and framing protection
+PASS T-75 API responses are never cached
+PASS T-75 the session cookie is HttpOnly and SameSite
+60 application checks passed against verify_rc1 at 2026-11-27 00:05 UTC
+(exit status 0)
+
+== python3 tests/test_warehouse.py --disposable-db verify_rc1 ==
+PASS T-81 the first sweep extracts every history row up to its fixed upper bound
+PASS T-81 the core holds one current row per order, line and shipment
+PASS T-81 shipped orders and revenue reconcile with the same ODS snapshot
+PASS T-81 every order state maps to a sales region
+PASS T-90 each extract is landed as a CSV file before it is loaded
+PASS T-82 a sweep with nothing new leaves the core and the dimensions unchanged
+PASS T-82 the watermark is the fixed upper bound of the last successful sweep
+PASS T-83 the next sweep brings each new order in at its latest status
+PASS T-85 a category change adds a product version; the first version starts in 1900 and each ends where the next begins
+PASS T-85 each sale keeps the category the product had when it was dispatched
+PASS T-84 replaying an earlier sweep cannot roll the core back or duplicate a dimension version
+PASS T-86 a sweep that cannot connect is logged as FAILED and moves no watermark
+PASS T-86 the status page still loads and shows why the sweep failed
+PASS T-86 a sweep that fails after loading rolls back the staged rows and keeps the watermarks
+PASS T-86 the next sweep picks up the change the failed sweeps missed
+PASS T-87 the reporting database records the sweep and the time its data is as of
+PASS T-87 the quarterly region report adds up to the ODS shipped orders, revenue and profit
+PASS T-87 the monthly aggregate agrees with the fact table
+PASS T-87 every report query runs against the read-only reporting database
+PASS T-87 DuckDB stores each fact column compressed (columnar storage)
+PASS T-88 the warehouse account cannot read accounts or sessions, change data, or run procedures
+PASS T-89 the Power BI pull prints every report with its data-as-of time and saves the evidence file
+22 warehouse checks passed against verify_rc1 at 2026-11-27 00:05 UTC
+(exit status 0)
+
+== python3 tests/test_build.py --source . --tag v2.0.0-rc1 --disposable-db verify_rc1 ==
+PASS T-48 existing database protected
+PASS T-48 requested tag accepted among aliases
+PASS T-48 missing tag
+PASS T-48 empty manifest
+PASS T-48 duplicate manifest
+PASS T-48 order manifest
+PASS T-48 traversal manifest
+PASS T-48 missing script
+PASS T-48 broken generator stops the build before any change
+PASS T-48 SQL failure stops build with diagnostic
+Partial failed build retained for inspection: bt_2a87798b0f29
+PASS T-48 initial setup failure logged
+Partial failed build retained for inspection: bt_79e4c434999a
+11 build safety checks passed
+(exit status 0)
