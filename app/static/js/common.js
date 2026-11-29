@@ -49,25 +49,32 @@ export async function api(path, { method = 'GET', body } = {}) {
   return payload;
 }
 
-const KIND = { ok: 'Done', WARNING: 'Warning', RETRYABLE: 'Try again', REJECTED: 'Not saved', CRITICAL: 'Critical' };
+// REJECTED also covers pages that could not load (an order that was not found), so it does not say "not saved".
+const KIND = { ok: 'Done', WARNING: 'Warning', RETRYABLE: 'Try again', REJECTED: 'Not completed', CRITICAL: 'Critical' };
 
 export function notify(kind, message, detail) {
   const box = el('div', { class: 'message ' + kind, role: kind === 'ok' ? 'status' : 'alert' },
     el('span', { class: 'kind', text: KIND[kind] || kind }), message, detail ? el('span', { class: 'detail', text: detail }) : null);
+  // Messages can cover the form below them, so each one can also be closed at once.
+  box.append(el('button', { type: 'button', class: 'dismiss', 'aria-label': 'Close this message', text: '×', onclick: () => box.remove() }));
   document.getElementById('messages').append(box);
   setTimeout(() => box.remove(), kind === 'ok' ? 5000 : 12000);
 }
 
 // Show an API failure in the catalog's terms: class, message, what to do, and the reference.
+// When the server names the fields at fault, their messages say exactly what to fix, which the general
+// "correct the highlighted information" does not on a screen without highlighted fields.
 export function showError(error) {
   const p = error.payload || {};
-  const detail = [p.action, p.reference ? 'Reference ' + p.reference : null].filter(Boolean).join(' · ');
+  const fields = [...new Set(Object.values(p.fields || {}))].filter(m => m && m !== p.message);
+  const detail = [fields.length ? fields.join(' ') : p.action, p.reference ? 'Reference ' + p.reference : null].filter(Boolean).join(' · ');
   notify(p.class || 'CRITICAL', p.message || String(error), detail);
 }
 
+// A warning's caller action is an instruction to the application ("show the note"), so only its message is shown.
 export function showResult(payload, message) {
   notify('ok', message);
-  if (payload.warning) notify('WARNING', payload.warning.message, payload.warning.action);
+  if (payload.warning) notify('WARNING', payload.warning.message);
 }
 
 const lookupCache = new Map();
@@ -96,7 +103,9 @@ export const fmt = {
   money: v => (v === null || v === undefined || v === '') ? '' : money.format(Number(v)),
   int: v => (v === null || v === undefined || v === '') ? '' : count.format(Number(v)),
   compact: v => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(v)),
-  compactMoney: v => '$' + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(v)),
+  // The sign goes before the dollar sign (-$35.6K), as fmt.money writes it; below $1,000 whole dollars ($642, not $642.2).
+  compactMoney: v => (Number(v) < 0 ? '-$' : '$') + new Intl.NumberFormat('en-US',
+    { notation: 'compact', maximumFractionDigits: Math.abs(Number(v)) < 1000 ? 0 : 1 }).format(Math.abs(Number(v))),
   datetime: v => v ? String(v).replace('T', ' ').slice(0, 16) : '',
   date: v => v ? String(v).slice(0, 10) : '',
 };

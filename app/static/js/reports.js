@@ -79,12 +79,17 @@ form.start.value = `${now.getUTCFullYear()}-01-01`;
 form.end.value = now.toISOString().slice(0, 10);
 form.addEventListener('submit', async e => {
   e.preventDefault();
+  const holder = document.getElementById('monthly');
   try {
     const r = await api(`/api/reports/monthly-sales?start=${form.start.value}&end=${form.end.value}`);
-    document.getElementById('monthly').replaceChildren(simpleTable(['Month', 'Orders', 'Sales', 'Profit'],
+    holder.replaceChildren(r.months.length ? simpleTable(['Month', 'Orders', 'Sales', 'Profit'],
       [...r.months.map(m => [m.month, fmt.int(m.orders), fmt.money(m.sales), fmt.money(m.profit)]),
-       ['Total', fmt.int(r.total.orders), fmt.money(r.total.sales), fmt.money(r.total.profit)]], [1, 2, 3]));
-  } catch (error) { showError(error); }
+       ['Total', fmt.int(r.total.orders), fmt.money(r.total.sales), fmt.money(r.total.profit)]], [1, 2, 3])
+      : el('p', { class: 'muted', text: 'No orders were shipped between these dates.' }));
+  } catch (error) {
+    holder.replaceChildren();  // the previous result belongs to other dates
+    showError(error);
+  }
 });
 form.requestSubmit();
 loadAll();

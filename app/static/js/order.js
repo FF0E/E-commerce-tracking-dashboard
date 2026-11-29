@@ -40,15 +40,17 @@ async function load() {
       ['Cancelled', o.CancelledAt ? `${fmt.datetime(o.CancelledAt)} UTC · ${o.CancellationReason}` : null],
     ]));
     const showCost = d.lines.length && d.lines[0].AcceptedUnitCost !== undefined;
+    const numeric = new Set(['Qty', 'Accepted price', 'Accepted cost', 'Line value']);
     document.getElementById('lines').replaceChildren(el('table', {},
-      el('thead', {}, el('tr', {}, ['#', 'Product', 'Qty', 'Accepted price', showCost ? 'Accepted cost' : null, 'Line value'].filter(Boolean).map(h => el('th', { text: h })))),
+      el('thead', {}, el('tr', {}, ['#', 'Product', 'Qty', 'Accepted price', showCost ? 'Accepted cost' : null, 'Line value'].filter(Boolean)
+        .map(h => el('th', { class: numeric.has(h) ? 'num' : null, text: h })))),
       el('tbody', {}, d.lines.map(l => el('tr', {}, el('td', { text: l.LineNumber }), el('td', {}, el('span', { class: 'mono', text: l.ProductCode }), ' ', l.ProductName),
         el('td', { class: 'num', text: l.Quantity }), el('td', { class: 'num', text: fmt.money(l.AcceptedUnitPrice) }),
         showCost ? el('td', { class: 'num', text: fmt.money(l.AcceptedUnitCost) }) : null, el('td', { class: 'num', text: fmt.money(l.LineValue) }))))));
     const s = d.shipment;
     document.getElementById('shipment').replaceChildren(el('h2', { text: 'Shipment' }), s
       ? facts([['Carrier', s.CarrierName], ['Tracking number', el('span', { class: 'mono', text: s.TrackingNumber })], ['Dispatched', fmt.datetime(s.DispatchedAt) + ' UTC']])
-      : el('p', { class: 'muted', text: 'Not dispatched yet.' }));
+      : el('p', { class: 'muted', text: o.StatusCode === 'CANCELLED' ? 'Not dispatched. The order was cancelled.' : 'Not dispatched yet.' }));
     const actions = document.getElementById('actions');
     actions.replaceChildren(...d.actions.map(a => el('button', { type: 'button', class: 'primary', text: a.label, onclick: () => run(a).catch(showError) })));
     if (!d.actions.length) actions.append(el('p', { class: 'muted', text: 'No actions are available for this status and role.' }));
@@ -69,8 +71,20 @@ async function load() {
           el('td', { text: e.ChangeSource }), el('td', { class: 'small', text: e.ChangeReason || '' })))))));
     }
   } catch (error) {
-    showError(error);
-    document.getElementById('order-intro').textContent = error.payload?.message || 'Could not load this order.';
+    const layout = document.querySelector('#page .split');
+    const summary = document.getElementById('summary');
+    if (layout && summary && !summary.childElementCount) {
+      // Nothing has loaded (for example, an order that is not found): say so in place of the empty cards.
+      const p = error.payload || {};
+      document.getElementById('order-intro').hidden = true;
+      layout.replaceWith(el('div', { class: 'card' },
+        el('p', {}, el('strong', { text: p.message || 'Could not load this order.' })),
+        p.action ? el('p', { class: 'muted', text: p.action }) : null,
+        p.reference ? el('p', { class: 'small muted', text: 'Reference ' + p.reference }) : null,
+        el('p', {}, el('a', { href: '/orders', text: 'Back to orders' }))));
+    } else {
+      showError(error);  // a reload after an action failed; the order shown so far stays on the page
+    }
   }
 }
 

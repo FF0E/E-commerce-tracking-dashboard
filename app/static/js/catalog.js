@@ -19,11 +19,13 @@ function renderCart() {
   let total = 0;
   const rows = [...cart.values()].map(item => {
     total += Number(item.price) * item.quantity;
-    const qty = el('input', { type: 'number', min: 1, max: Math.max(1, item.available), value: item.quantity, style: { width: '70px' } });
+    const qty = el('input', { type: 'number', min: 1, max: Math.max(1, item.available), value: item.quantity, style: { width: '70px' },
+      'aria-label': 'Quantity of ' + item.name });
     qty.addEventListener('change', () => { item.quantity = Math.max(1, parseInt(qty.value || '1', 10)); save(); renderCart(); });
     return el('tr', {}, el('td', {}, item.name, el('div', { class: 'small muted', text: item.code })), el('td', {}, qty),
       el('td', { class: 'num', text: fmt.money(Number(item.price) * item.quantity) }),
-      el('td', {}, el('button', { type: 'button', class: 'link', text: 'Remove', onclick: () => { cart.delete(item.id); save(); renderCart(); } })));
+      el('td', {}, el('button', { type: 'button', class: 'link', text: 'Remove', 'aria-label': 'Remove ' + item.name,
+        onclick: () => { cart.delete(item.id); save(); renderCart(); } })));
   });
   holder.replaceChildren(el('table', {}, el('tbody', {}, rows)), el('p', {}, 'Estimated total ', el('strong', { text: fmt.money(total) })),
     el('p', { class: 'small muted' }, 'Submission reference ', el('span', { class: 'mono', text: reference })));
@@ -63,7 +65,8 @@ metaForm(document.getElementById('delivery'), 'ORDER_SUBMIT', {
       setTimeout(() => { window.location.href = '/orders/' + order.OrderID; }, 1200);
     } catch (error) {
       // Keep the cart and its reference: retrying with the same reference cannot create a duplicate.
-      showError(error);
+      // Field errors are shown under their fields by the form; a message on top would cover those fields.
+      if (!error.payload?.fields) showError(error);
       throw error;
     }
   },

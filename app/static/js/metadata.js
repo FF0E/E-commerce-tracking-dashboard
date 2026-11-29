@@ -4,7 +4,8 @@ import { api, el, showError } from './common.js';
 
 function table(rows, columns, labels) {
   if (!rows.length) return el('p', { class: 'muted', text: 'No rows.' });
-  return el('div', { class: 'table-view', style: { maxHeight: '70vh' } }, el('table', {},
+  // Long texts (messages, caller actions, descriptions) wrap, so they are not cut off at the card's edge.
+  return el('div', { class: 'table-view wrap', style: { maxHeight: '70vh' } }, el('table', {},
     el('thead', {}, el('tr', {}, (labels || columns).map(c => el('th', { text: c })))),
     el('tbody', {}, rows.map(r => el('tr', {}, columns.map(c => el('td', { text: r[c] === null || r[c] === undefined ? '' : String(r[c]) })))))));
 }
@@ -42,9 +43,10 @@ async function init() {
   const tabs = document.getElementById('tabs');
   const panel = document.getElementById('panel');
   for (const name of Object.keys(views)) {
-    const button = el('button', { type: 'button', text: name, onclick: () => {
-      tabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    const button = el('button', { type: 'button', text: name, 'aria-pressed': 'false', onclick: () => {
+      tabs.querySelectorAll('button').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
       button.classList.add('active');
+      button.setAttribute('aria-pressed', 'true');  // the selected tab is announced, not only colored
       panel.replaceChildren(views[name]());
     } });
     tabs.append(button);

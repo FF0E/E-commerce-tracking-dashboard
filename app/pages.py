@@ -42,16 +42,19 @@ def navigation():
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        # After a refused sign-in the login name stays filled in, so only the password is typed again.
+        entered = (request.form.get('login') or '')[:100]
         try:
             user = sign_in(request.form.get('login'), request.form.get('password'))
         except DatabaseError as exc:
             info = current_app.extensions['meta'].error(exc.code)
-            return render_template('login.html', error=info['message']), info['status']
+            return render_template('login.html', title='Sign in', login=entered, error=info['message']), info['status']
         if user is None:
-            return render_template('login.html', error='The login name or password is not correct, or the account is inactive.'), 401
+            return render_template('login.html', title='Sign in', login=entered,
+                                   error='The login name or password is not correct, or the account is inactive.'), 401
         target = request.args.get('next', '')
         return redirect(target if target.startswith('/') and not target.startswith('//') else url_for('pages.home'))
-    return render_template('login.html')
+    return render_template('login.html', title='Sign in')
 
 
 @bp.post('/logout')
@@ -79,8 +82,10 @@ def dashboard():
 @bp.get('/orders')
 @requires('SCREEN', 'ORDERS', 'MY_ORDERS')
 def orders():
-    title = 'My orders' if current_user().is_customer else 'Orders'
-    return render_template('grid_page.html', title=title, grid='orders',
+    if current_user().is_customer:  # customers have no dashboard, so their text does not mention its links
+        return render_template('grid_page.html', title='My orders', grid='orders',
+                               intro='Your orders, newest first. Select an order number to see its details and status history.')
+    return render_template('grid_page.html', title='Orders', grid='orders',
                            intro='Rows load one page at a time as you scroll. Filters come from the URL, so dashboard links open the grid already narrowed.')
 
 
@@ -99,7 +104,8 @@ def catalog():
 @bp.get('/products')
 @requires('SCREEN', 'PRODUCTS', 'LOW_STOCK')
 def products():
-    return render_template('products.html', title='Products')
+    # The Low stock menu entry opens this page filtered; its heading matches the menu entry.
+    return render_template('products.html', title='Low stock' if request.args.get('low_stock') == '1' else 'Products')
 
 
 @bp.get('/accounts')

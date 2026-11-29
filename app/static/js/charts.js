@@ -52,7 +52,7 @@ function showTip(f, event, lines) {
 }
 
 function table(f, headers, rows) {
-  f.tableHolder.replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, headers.map(h => el('th', { text: h })))),
+  f.tableHolder.replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, headers.map((h, i) => el('th', { class: i ? 'num' : '', text: h })))),
     el('tbody', {}, rows.map(r => el('tr', {}, r.map((v, i) => el('td', { class: i ? 'num' : '', text: v })))))));
 }
 

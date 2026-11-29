@@ -108,12 +108,14 @@ export async function metaForm(container, code, { values = {}, submitLabel = 'Sa
 
 // Open a metadata form in a modal dialog.
 export async function formDialog(title, code, options) {
-  const dialog = el('dialog', {}, el('h2', { text: title }));
+  const dialog = el('dialog', { 'aria-label': title }, el('h2', { text: title }));
   const holder = el('div');
   dialog.append(holder);
   document.body.append(dialog);
-  const close = () => { dialog.close(); dialog.remove(); };
+  // Cancel, Escape and a successful save all close the dialog, which puts the focus back on the button that
+  // opened it; only then is it removed (removing it while open would leave the focus nowhere).
+  const close = () => dialog.close();
+  dialog.addEventListener('close', () => dialog.remove());
   await metaForm(holder, code, { ...options, onCancel: close, onSubmit: async data => { await options.onSubmit(data); close(); } });
-  dialog.addEventListener('cancel', () => dialog.remove());
   dialog.showModal();
 }

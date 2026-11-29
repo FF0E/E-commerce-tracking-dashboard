@@ -2,6 +2,7 @@
 {% block intro %}<p>Every change to an important attribute, gathered from the per-table history tables into one denormalized grid (<code>v_audit_grid</code>). Select a row, or look up a record, to see its full timeline and what it looked like at any moment.</p>{% endblock %}
 {% block content %}
 <form class="filters card" id="lookup">
+  <h2>Look up a record</h2>
   <label>Entity<select name="entity" id="lookup-entity"></select></label>
   <label>Record ID<input name="id" id="lookup-id" required maxlength="100" placeholder="for example 1042"></label>
   <div class="actions"><button type="submit" class="primary">Show history</button></div>

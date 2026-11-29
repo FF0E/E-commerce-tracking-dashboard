@@ -89,8 +89,10 @@ async function openRecord(entity, id, at) {
           : el('p', { class: 'muted', text: 'Nothing differs between those two moments.' }));
       } catch (error) { showError(error); }
     }
+    const tableCount = new Set(events.map(e => e.TableName)).size;
     recordCard.replaceChildren(title,
-      el('p', { class: 'muted small', text: `${events.length} attribute changes across ${new Set(events.map(e => e.TableName)).size} table(s). Select a change to see the record right after it.` }),
+      el('p', { class: 'muted small', text: `${events.length} attribute change${events.length === 1 ? '' : 's'} across ${tableCount} table${tableCount === 1 ? '' : 's'}. `
+        + 'Select a change to see the record right after it.' }),
       el('div', { class: 'cards two' },
         el('div', {}, el('h3', { text: 'Timeline: what happened' }), el('div', { class: 'table-view wrap', style: { maxHeight: '420px' } }, timeline)),
         el('div', {}, el('h3', { text: 'Snapshot: what it looked like' }),

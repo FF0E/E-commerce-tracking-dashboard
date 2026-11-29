@@ -160,11 +160,17 @@ export class PagedGrid {
 
   async renderRow(row) {
     const tr = el('tr', { class: this.options.onRowClick ? 'selectable' : '' });
-    if (this.options.onRowClick) tr.addEventListener('click', () => {
-      this.body.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
-      tr.classList.add('selected');
-      this.options.onRowClick(row);
-    });
+    if (this.options.onRowClick) {
+      const select = () => {
+        this.body.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+        tr.classList.add('selected');
+        this.options.onRowClick(row);
+      };
+      tr.addEventListener('click', select);
+      // Rows can be selected from the keyboard too (Tab to a row, then Enter or Space).
+      tr.tabIndex = 0;
+      tr.addEventListener('keydown', e => { if (e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(); } });
+    }
     for (const c of this.columns) tr.append(await this.renderCell(c, row));
     return tr;
   }

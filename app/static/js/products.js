@@ -38,7 +38,8 @@ async function show(productId) {
       ['Low-stock threshold', fmt.int(p.LowStockThreshold)],
       ['Status', p.IsActive ? 'Active' : 'Inactive'],
     ]), buttons, el('h3', { text: 'Recent stock adjustments' }),
-    d.adjustments.length ? el('table', {}, el('thead', {}, el('tr', {}, ['When (UTC)', 'Change', 'After', 'Reason', 'By'].map(h => el('th', { text: h })))),
+    d.adjustments.length ? el('table', {}, el('thead', {}, el('tr', {}, ['When (UTC)', 'Change', 'After', 'Reason', 'By']
+      .map(h => el('th', { class: ['Change', 'After'].includes(h) ? 'num' : null, text: h })))),
       el('tbody', {}, d.adjustments.map(a => el('tr', {}, el('td', { text: fmt.datetime(a.AdjustedAt) }), el('td', { class: 'num', text: (a.QuantityChange > 0 ? '+' : '') + a.QuantityChange }),
         el('td', { class: 'num', text: a.AfterQuantity }), el('td', { text: a.Reason }), el('td', { text: a.LoginName })))))
       : el('p', { class: 'muted', text: 'No adjustments yet.' }));
