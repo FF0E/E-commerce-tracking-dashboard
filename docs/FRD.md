@@ -68,6 +68,7 @@ The system will enforce stock availability, permitted status changes, and role-b
 | View the daily metrics dashboard and drill into the order grids | No | Yes | Yes |
 | Review rejected operations and the metadata tables | No | No | Yes |
 | Run a warehouse sweep and view the warehouse reports | No | No | Yes |
+| Run the database checks on the Control page | No | No | Yes |
 | Delete orders or alter/delete existing audit entries | No | No | No |
 
 ## 5. Functional Requirements
@@ -102,6 +103,7 @@ The system will enforce stock availability, permitted status changes, and role-b
 | FR-26 | A separate columnar warehouse will be loaded from the operational history tables in intraday sweeps. Each sweep reads only the changes since the last successful sweep, in one consistent snapshot, merges them so a repeated sweep changes nothing, and reconciles shipped orders and revenue with the operational database. | System, Administrator |
 | FR-27 | Each sweep will publish a reporting database (a star schema with quarterly and monthly aggregates) that Power BI would import, stamped with the time its data is as of. The Power BI pull is simulated with the report queries in RQ-06. | Administrator |
 | FR-28 | The project will include a reproducible generator for 18 months of sample activity (120,000 orders) and an intraday activity simulator, so paging, filtering, drill-down, aggregation, and performance can be shown at a realistic volume. | Authorized maintainer |
+| FR-29 | An administrator Control page will run three checks against the live database and show the database's own answer: the execution plan of each important query exactly as the application runs it, a direct table write attempted with the application's MySQL account, and a workflow action requested for a role that may not take it. | Administrator |
 
 ## 6. Transaction Flows and Use Cases
 
@@ -326,6 +328,7 @@ Reports shall enforce role and ownership restrictions, display USD amounts to tw
 | AC-18 | FR-14, FR-15; RQ-04 | History tables | Every change appears in history with the person, the database account, and the context reference returned to the caller. The record as of a chosen time matches what it was then. History rows cannot be edited or deleted. |
 | AC-19 | FR-26, FR-27; RQ-06 | Warehouse and reporting databases | The first sweep loads all history and reconciles. A sweep with no new changes changes nothing, and later changes appear in the next sweep. A failed sweep moves no watermark and the next sweep catches up. Report totals equal the operational shipped revenue and profit, and the reporting database records its data-as-of time. |
 | AC-20 | FR-28; C-04 | Generator and performance study | The generator produces 120,000 orders over 18 months with every invariant check at zero. The performance study records row counts, plans, timings, index comparisons, and concurrent writes on that data. |
+| AC-21 | FR-29; SEC-03, SEC-05 | Control page | Every listed query returns its plan through the application account. Both direct writes are refused by MySQL and change nothing. The workflow action is refused by the procedure, recorded in `RejectedOperation`, and leaves the order unchanged. Other roles cannot open the page. |
 
 ### 12.2 Traceability and Change Impact
 
@@ -339,5 +342,6 @@ If a requirement changes, all linked rules, workflows, data, permissions, report
 | --- | --- | --- |
 | 1.7 | October 19, 2026 | Midterm submission. |
 | 1.8 | November 26, 2026 | Final project additions: dashboard and drill-down grids (FR-22, FR-23, RQ-05), metadata-driven forms and workflow (FR-24, FR-25), per-table history tables in place of AuditLog (FR-14, FR-15, Section 7), warehouse and reporting database (FR-26, FR-27, UC-04, RQ-06), sample data at volume (FR-28), product cost for profit reporting (BR-05). |
+| 1.9 | November 27, 2026 | Control page for the live demonstration (FR-29, AC-21, Section 4.1). |
 
 The professor's midterm questions, our answers at the time, and what we changed for the final are in [MidtermFeedback.md](MidtermFeedback.md).

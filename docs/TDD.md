@@ -67,6 +67,7 @@ All routes below use the authenticated session except sign-in. The database reso
 | `GET /api/reports/monthly-sales` | Administrator | RQ-03 with UTC start/end dates. |
 | `GET /api/warehouse/status`; `POST /api/warehouse/sweep`; `GET /api/warehouse/report/{name}` | Administrator | Warehouse status, an on-demand sweep, and RQ-06 reports. |
 | `GET /api/metadata` | Administrator | The metadata tables, for display. |
+| `GET /api/control`; `POST /api/control/plan`; `POST /api/control/direct-writes`; `POST /api/control/unentitled-action` | Administrator | The Control page's checks (FR-29): the EXPLAIN ANALYZE plan of a listed query as the application runs it; two direct table writes by the application account, each in a transaction that is rolled back; and `sp_order_action` called for the administrator's own role. Every statement is fixed in `app/control.py`. |
 
 Successful reads and replays return 200; new records return 201. Invalid input returns 400, an invalid session 401, forbidden operations 403, and missing or unowned records 404. Reference or lifecycle conflicts return 409. Database unavailability or an unconfirmed commit returns 503 with a distinct `unavailable` or `unconfirmed` outcome and the original reference when available. Errors contain a safe message and context reference, without SQL details. List endpoints return bounded pages in the report's specified order. Each error's class, status, message, and caller action come from `ErrorCatalog` (Section 12.4).
 
@@ -541,7 +542,7 @@ Grids are whitelists in `app/grids.py`: the server builds the WHERE clause only 
 
 | Workload | Design | Measured (`docs/evidence/performance-study.md`) |
 | --- | --- | --- |
-| Reads | Bound list pages; use stable sort keys and indexed filters. Capture EXPLAIN for customer history, staff status filters, monthly sales, and order audit history. | Every grid's first page and filters in 1.2 to 3.0 ms; page 2,000 in 1.5 ms; an order's audit timeline 2.7 ms; the dashboard 97 ms end to end. |
+| Reads | Bound list pages; use stable sort keys and indexed filters. Capture EXPLAIN for customer history, staff status filters, monthly sales, and order audit history; the Control page shows the same plans live (FR-29). | Every grid's first page and filters in 1.2 to 3.0 ms; page 2,000 in 1.5 ms; an order's audit timeline 2.7 ms; the dashboard 97 ms end to end. |
 | Updates and deletes | Use keyed row updates in short transactions. Use cancellation/deactivation for business history; runtime deletion is denied. Authorized fixture cleanup occurs only in a disposable test database. | One order action p50 8.3 ms while eight customers order at once. |
 | Large batches | Process sample-data loads in bounded committed batches. Each business order and its audits remain one indivisible transaction. Report counts and elapsed time. | 439,513 rows generated in 59 s; 300 orders through the procedure on one connection at 297 per second. |
 | High transaction volume | Exercise simultaneous requests using separate connections, especially the same stock row and order. Measure throughput, lock waits, deadlocks, and final invariants; avoid holding locks during page rendering. | Eight connections: 601 orders per second, p95 25.4 ms, no deadlocks; eight connections competing for 200 units sold exactly 200; all invariants 0 afterwards. |
@@ -572,7 +573,7 @@ The reports page runs a sweep on demand, and `python3 -m warehouse.sweep --every
 | Warehouse sweep and warehouse reports | None | None | Allowed |
 | Delete business history or update/delete audit rows | None | None | None |
 
-The database account used by the backend receives a role `app_runtime` with required SELECT privileges and EXECUTE on the public procedures only. It has no direct INSERT/UPDATE/DELETE, DDL, grant privileges, EXECUTE on the private helpers, or access to session hashes. A separate warehouse account can only read the history tables the sweep extracts, the tables it reconciles against, and the lookups. Write procedures and the trigger use a dedicated SQL SECURITY DEFINER identity with only the table/column privileges they require; its interactive login is locked. Build credentials are separate and are never used by the running application.
+The database account used by the backend receives a role `app_runtime` with required SELECT privileges and EXECUTE on the public procedures only, plus SHOW VIEW on the two audit views so their plans can be explained (FR-29). It has no direct INSERT/UPDATE/DELETE, DDL, grant privileges, EXECUTE on the private helpers, or access to session hashes. A separate warehouse account can only read the history tables the sweep extracts, the tables it reconciles against, and the lookups. Write procedures and the trigger use a dedicated SQL SECURITY DEFINER identity with only the table/column privileges they require; its interactive login is locked. Build credentials are separate and are never used by the running application.
 
 Application CUSTOMER/STAFF/ADMINISTRATOR roles are stored in UserAccount. The backend enforces the matrix and ownership for every request; procedures independently resolve the actor from the session and validate its current role, entitlement (`RoleEntitlement`), and status. Clients cannot submit SQL or call procedures directly. The application administrator has no database-administrator privileges. Finalized data can change only through the permitted procedure fields and transitions.
 
@@ -703,6 +704,9 @@ Results for version 1.4 are in `docs/evidence/test-results.txt`: a fresh build o
 | T-88 | AC-19 | Use the warehouse account to read accounts or sessions, write, or call a procedure. | Every attempt refused. |
 | T-89 | AC-19 | Run the Power BI pull from the command line. | Every report printed with its data-as-of time and saved as evidence. |
 | T-90 | AC-19 | Inspect the landing zone of the first sweep. | One CSV per table with the extracted row count. |
+| T-91 | AC-21 | Open the Control page as staff and as an administrator; request every listed plan and one that is not listed. | Staff refused; every listed plan returned (the `LAG()` plan without running it); the unlisted query refused. |
+| T-92 | AC-21 | Run the direct writes. | Both refused by MySQL with error 1142; the price and the history rows unchanged. |
+| T-93 | AC-21 | Call the workflow procedure as the administrator for a pending order. | Refused with `forbidden`; the order still PENDING; the attempt in RejectedOperation with the request's reference. |
 
 ## 14. Requirement traceability
 
@@ -734,6 +738,7 @@ Results for version 1.4 are in `docs/evidence/test-results.txt`: a fresh build o
 | FR-26 | `warehouse/sweep.py`, warehouse tables | Section 11.2. | T-80 through T-86, T-88, T-90. |
 | FR-27 | Reporting database, `warehouse/reports.py`, `warehouse/powerbi_pull.py` | Section 11.2. | T-87, T-89. |
 | FR-28 | `tools/generate_data.py`, `tools/simulate_activity.py` | Batched backfill with invariant checks. | `docs/evidence/data-generation.txt`; T-50. |
+| FR-29 | Control page (`app/control.py`), `RoleEntitlement` CONTROL row, SHOW VIEW on the audit views | Fixed statements only; plans through the application account. | T-91 through T-93. |
 | SEC-01 through SEC-03 | Sessions, UserAccount, procedures/scoped queries | Current identity, role, active state, and ownership. | T-06 through T-09, T-28, T-30, T-51. |
 | SEC-04, SEC-05 | Password library, TLS, runtime/definer grants | Protected secrets/sessions; restricted writes/history. | T-08, T-31, T-45, T-51; inspect hashes, cookies, TLS and grants. |
 | SEC-06, SEC-07 | RejectedOperation, ErrorCatalog, validation, bound parameters, CSRF | Safe errors and protected input handling. | T-07, T-19, T-44, T-46, T-62, T-74. |
@@ -748,5 +753,6 @@ The final demonstration uses the same test IDs and saves its executed SQL/HTTP a
 | --- | --- | --- |
 | 1.3 | October 25, 2026 | Midterm submission. |
 | 1.4 | November 26, 2026 | Final project: database-issued sessions and the database clock in every procedure (Sections 9.2, 12.2); per-table history tables replacing AuditLog (Sections 7.5, 9.5); metadata tables, workflow procedure, and error catalog (Sections 4.3, 7.4, 12.4); web application API (Section 4.2); warehouse and reporting design (Section 11.2); measured indexes and performance (Sections 10.2, 11.1); tests T-52 to T-90 and traceability for FR-22 to FR-28. |
+| 1.5 | November 27, 2026 | Control page for the live demonstration (Section 4.2, FR-29): query plans, refused direct writes, and a refused workflow action; SHOW VIEW on the audit views (Section 12.1); tests T-91 to T-93. Architecture and wireframes redrawn from the part one drawing (Section 4.1). |
 
 Responses to the professor's midterm questions are in [MidtermFeedback.md](MidtermFeedback.md).
