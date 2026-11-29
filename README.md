@@ -120,7 +120,7 @@ python3 tests/test_build.py --source . --tag v1.0.0 --disposable-db ecommerce_de
 
 These checks exercise database rules, permissions, retries, atomic rollback, concurrency, safe build failures, the web application's sign-in, ownership filters, CSRF protection, metadata-driven forms and workflow, the audit trail, and the warehouse sweep and reports. Build tests use temporary Git fixtures and retain deliberately incomplete databases for inspection. Server crash recovery and backup restoration need control of the MySQL server, so they run on their own, against a disposable build: `tests/test_crash_recovery.py --disposable-db <db> --kill "<command that kills mysqld>" --start "<command that starts it>"` and `tests/test_backup_restore.py --disposable-db <db> --target-host <empty MySQL server>`.
 
-Verified on MySQL 8.4.13 and Python 3.13: 84 database checks, 60 application checks, 22 warehouse checks, and 11 build safety checks passed. Actual output is in `docs/evidence/test-results.txt`; part one's output is in `docs/evidence/database-verification.txt`.
+Verified on MySQL 8.4.13 and Python 3.13: 84 database checks, 65 application checks, 22 warehouse checks, and 11 build safety checks passed. Actual output is in `docs/evidence/test-results.txt`; part one's output is in `docs/evidence/database-verification.txt`.
 
 ## Performance study
 
