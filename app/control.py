@@ -1,4 +1,4 @@
-"""The Control page: database checks for the live demonstration that no other screen shows.
+"""The Control page: database checks that no other screen shows.
 
 Each check runs against the live database through the application's own MySQL account and returns the
 database's own answer: the plan of an important query exactly as the application runs it, MySQL refusing

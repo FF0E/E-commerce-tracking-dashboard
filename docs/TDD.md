@@ -7,9 +7,9 @@
 | Project title | E-commerce Order Tracking Dashboard |
 | Prepared by | Bernardo Xie He & Henry Zhou |
 | Course | 01:198:437:01 |
-| Date | November 26, 2026 |
-| Version | 1.4 |
-| Requirements baseline | [FRD v1.8](FRD.md) |
+| Date | November 27, 2026 |
+| Version | 1.5 |
+| Requirements baseline | [FRD v1.9](FRD.md) |
 | Repository | https://github.com/annberjin/E-commerce-tracking-dashboard |
 
 ## 2. Design overview
@@ -753,6 +753,6 @@ The final demonstration uses the same test IDs and saves its executed SQL/HTTP a
 | --- | --- | --- |
 | 1.3 | October 25, 2026 | Midterm submission. |
 | 1.4 | November 26, 2026 | Final project: database-issued sessions and the database clock in every procedure (Sections 9.2, 12.2); per-table history tables replacing AuditLog (Sections 7.5, 9.5); metadata tables, workflow procedure, and error catalog (Sections 4.3, 7.4, 12.4); web application API (Section 4.2); warehouse and reporting design (Section 11.2); measured indexes and performance (Sections 10.2, 11.1); tests T-52 to T-90 and traceability for FR-22 to FR-28. |
-| 1.5 | November 27, 2026 | Control page for the live demonstration (Section 4.2, FR-29): query plans, refused direct writes, and a refused workflow action; SHOW VIEW on the audit views (Section 12.1); tests T-91 to T-93. Architecture and wireframes redrawn from the part one drawing (Section 4.1). |
+| 1.5 | November 27, 2026 | Control page with database checks (Section 4.2, FR-29): query plans, refused direct writes, and a refused workflow action; SHOW VIEW on the audit views (Section 12.1); tests T-91 to T-93. Architecture and wireframes redrawn from the part one drawing (Section 4.1). |
 
 Responses to the professor's midterm questions are in [MidtermFeedback.md](MidtermFeedback.md).

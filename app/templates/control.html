@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block intro %}<p>Database checks for the demonstration that no other screen shows. Each one runs against the live database through the application's own MySQL account and shows the database's answer.</p>{% endblock %}
+{% block intro %}<p>Checks that run against the live database through the application's own MySQL account, and show what the database answers.</p>{% endblock %}
 {% block content %}
 <div class="cards">
   <div class="card">
     <h2>Query plans</h2>
-    <p class="muted small">The important queries exactly as the application runs them, through EXPLAIN ANALYZE: the access path, the index chosen, and the estimated and actual rows and time of each step.</p>
+    <p class="muted small">The main queries, exactly as the application runs them, through EXPLAIN ANALYZE: how MySQL reads each table, which index it uses, and the estimated and actual rows and time of each step.</p>
     <form class="filters" id="plan-form">
       <label>Query<select name="plan" id="plan-select"></select></label>
       <div class="actions"><button type="submit" class="primary">Show plan</button></div>
@@ -13,13 +13,13 @@
   </div>
   <div class="card">
     <h2>Direct table writes by the application account</h2>
-    <p class="muted small">The application changes data only through procedures, so its MySQL account may not write any table. These statements try the shortcut; each runs in a transaction that is rolled back whatever happens.</p>
+    <p class="muted small">The application changes data only through procedures, so its MySQL account is not allowed to write to any table. These statements try to change data directly. Each one runs in a transaction that is always rolled back.</p>
     <div class="actions"><button type="button" class="primary" id="writes-button">Try the writes</button></div>
     <div id="writes"></div>
   </div>
   <div class="card">
     <h2>A workflow action for a role that may not take it</h2>
-    <p class="muted small">Calls the workflow procedure as the signed-in administrator to mark an order ready, skipping the web application's own check, so the refusal comes from the database. The attempt is recorded in the rejected operations.</p>
+    <p class="muted small">Asks the order workflow procedure, as the signed-in administrator, to mark an order ready. This skips the web application's own check, so the refusal comes from the database. The attempt is saved in the rejected operations.</p>
     <form class="filters" id="action-form">
       <label>Order number<input type="number" name="order_id" id="action-order" min="1" required></label>
       <div class="actions"><button type="submit" class="primary">Call the procedure</button></div>

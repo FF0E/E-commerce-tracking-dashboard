@@ -209,7 +209,7 @@ def main():
         status, data = customer.get('/api/grids/orders/rows', carrier='UPS')
         check('T-30 a staff-only filter is refused for a customer', status == 400)
 
-        # --- Control page: the database checks shown in the demonstration -----------------------------
+        # --- Control page: query plans and refused direct changes ------------------------------------
         page_status = staff.client.get('/control').status_code
         status, _ = staff.post('/api/control/direct-writes')
         check('T-91 only an administrator may open the Control page or run its checks',

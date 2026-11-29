@@ -7,8 +7,8 @@
 | Project title | E-commerce Order Tracking Dashboard |
 | Prepared by | Bernardo Xie He & Henry Zhou |
 | Course | 01:198:437:01 |
-| Date | November 26, 2026 |
-| Version | 1.8 |
+| Date | November 27, 2026 |
+| Version | 1.9 |
 | Repository | https://github.com/annberjin/E-commerce-tracking-dashboard |
 
 ## 2. Business Problem and Project Purpose
@@ -103,7 +103,7 @@ The system will enforce stock availability, permitted status changes, and role-b
 | FR-26 | A separate columnar warehouse will be loaded from the operational history tables in intraday sweeps. Each sweep reads only the changes since the last successful sweep, in one consistent snapshot, merges them so a repeated sweep changes nothing, and reconciles shipped orders and revenue with the operational database. | System, Administrator |
 | FR-27 | Each sweep will publish a reporting database (a star schema with quarterly and monthly aggregates) that Power BI would import, stamped with the time its data is as of. The Power BI pull is simulated with the report queries in RQ-06. | Administrator |
 | FR-28 | The project will include a reproducible generator for 18 months of sample activity (120,000 orders) and an intraday activity simulator, so paging, filtering, drill-down, aggregation, and performance can be shown at a realistic volume. | Authorized maintainer |
-| FR-29 | An administrator Control page will run three checks against the live database and show the database's own answer: the execution plan of each important query exactly as the application runs it, a direct table write attempted with the application's MySQL account, and a workflow action requested for a role that may not take it. | Administrator |
+| FR-29 | An administrator Control page will run three checks against the live database and show what the database answers: the plan of each important query as the application runs it, a direct table change tried with the application's MySQL account, and an order action requested for a role that is not allowed to take it. | Administrator |
 
 ## 6. Transaction Flows and Use Cases
 
@@ -164,15 +164,15 @@ Actor/Trigger: Administrator starts a sweep from the reports page, or the schedu
 Preconditions: The warehouse's read-only database account can read the history tables.
 Related requirements: FR-26 and FR-27.
 
-1. Open one consistent, read-only snapshot of the operational database and take the database time as the sweep's upper bound.
-2. For each source table, extract the history versions written since the last successful sweep (with a short lookback), land them as files, and load them into staging.
+1. Open one consistent, read-only snapshot of the operational database and take the database time as the sweep's end time.
+2. For each source table, read the history versions written since the last successful sweep (plus the two minutes before it, to catch late commits), write them to files, and load them into staging.
 3. Merge the newest version of each order, line, and shipment into the warehouse, add new product and customer versions, reconcile shipped orders and revenue with the same snapshot, and move the watermarks forward, all in one transaction.
 4. Rebuild the reporting database and record the time its data is as of.
 5. The administrator reads quarterly revenue and profit by region and the other reports.
 
 Exceptions: If any step before the commit fails, the warehouse changes roll back, the watermarks stay where they were, the sweep is logged as failed, and the reports keep the last good data. The next sweep picks up everything the failed one missed.
 
-Postcondition: The reports show the data as of the sweep's upper bound. Repeating a sweep with no new changes changes nothing.
+Postcondition: The reports show the data as of the sweep's end time. Running a sweep again with no new changes changes nothing.
 
 ## 7. Data Requirements
 
@@ -342,6 +342,6 @@ If a requirement changes, all linked rules, workflows, data, permissions, report
 | --- | --- | --- |
 | 1.7 | October 19, 2026 | Midterm submission. |
 | 1.8 | November 26, 2026 | Final project additions: dashboard and drill-down grids (FR-22, FR-23, RQ-05), metadata-driven forms and workflow (FR-24, FR-25), per-table history tables in place of AuditLog (FR-14, FR-15, Section 7), warehouse and reporting database (FR-26, FR-27, UC-04, RQ-06), sample data at volume (FR-28), product cost for profit reporting (BR-05). |
-| 1.9 | November 27, 2026 | Control page for the live demonstration (FR-29, AC-21, Section 4.1). |
+| 1.9 | November 27, 2026 | Control page with database checks (FR-29, AC-21, Section 4.1). |
 
 The professor's midterm questions, our answers at the time, and what we changed for the final are in [MidtermFeedback.md](MidtermFeedback.md).

@@ -187,7 +187,7 @@ INSERT INTO RoleEntitlement(RoleCode,AssetType,AssetName,Description) VALUES
 ('ADMINISTRATOR','SCREEN','AUDIT_TRAIL','Query the history of any order, product, account or metadata record'),
 ('ADMINISTRATOR','SCREEN','REJECTED_OPERATIONS','Review rejected and failed operations'),
 ('ADMINISTRATOR','SCREEN','METADATA','View indicators, workflow, forms and entitlements'),
-('ADMINISTRATOR','SCREEN','CONTROL','Run the database checks shown in the demonstration'),
+('ADMINISTRATOR','SCREEN','CONTROL','Run database checks: query plans and refused direct changes'),
 ('ADMINISTRATOR','REPORT','MONTHLY_SALES','Shipped merchandise value by dispatch month (RQ-03)'),
 ('ADMINISTRATOR','REPORT','WAREHOUSE','Warehouse sweep status and Power BI style reports');
 

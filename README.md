@@ -89,7 +89,7 @@ The application reads its settings from the environment: at least `DB_NAME`, `DB
 python3 -m app
 ```
 
-It listens on port 5000 (`APP_PORT`). Sign in with the logins above; each role sees only its own screens. Administrators also have a Control page with the database checks used in the demonstration (`docs/DemoScript.md`): query plans, and attempts that the database must refuse.
+It listens on port 5000 (`APP_PORT`). Sign in with the logins above; each role sees only its own screens. Administrators also have a Control page that shows the plans of the main queries, and checks that the database refuses direct table changes and actions a role may not take.
 
 ## Warehouse and reports
 
