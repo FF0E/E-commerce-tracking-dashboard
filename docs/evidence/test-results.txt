@@ -1,10 +1,10 @@
-Verification of release tag v2.0.0-rc4 (commit 38f4f41dffab24ed52e2445a70ef2cba190638d8), 2026-11-27 22:45 UTC
+Verification of release tag v2.0.0-rc5 (commit 457e8e38123f31fb2713e94d1ff4882c90d23a27), 2026-11-27 23:26 UTC
 Python 3.13.18, DuckDB 2.0.1
 
-== bash build/build_database.sh FF0E E-commerce-tracking-dashboard v2.0.0-rc4 verify_rc4 --source . ==
-START tag=v2.0.0-rc4 database=verify_rc4
+== bash build/build_database.sh FF0E E-commerce-tracking-dashboard v2.0.0-rc5 verify_rc5 --source . ==
+START tag=v2.0.0-rc5 database=verify_rc5
 MySQL server=8.4.13; client=mysql  Ver 8.4.13 for Linux on x86_64 (MySQL Community Server - GPL)
-Verified tag=v2.0.0-rc4 commit=38f4f41dffab24ed52e2445a70ef2cba190638d8
+Verified tag=v2.0.0-rc5 commit=457e8e38123f31fb2713e94d1ff4882c90d23a27
 START database/00_create_database.sql
 PASS database/00_create_database.sql
 START database/01_schema/010_reference_tables.sql
@@ -33,20 +33,20 @@ PASS database/03_security/010_grants.sql
 START database/04_seed/010_reference_data.sql
 PASS database/04_seed/010_reference_data.sql
 START database/04_seed/020_sample_data.sql
-1	2026-11-28 06:46:13.217763
+1	2026-11-28 07:26:22.731712
 2	NULL
 3	NULL
 4	NULL
 5	NULL
-2	2026-11-28 06:46:13.226448
+2	2026-11-28 07:26:22.741435
 1	NULL
 2	NULL
 3	NULL
 0	20	0	1	NULL
 0	20	0	2	NULL
 0	3	0	3	warning:low_stock
-3	2026-11-28 06:46:13.239327
-4	2026-11-28 06:46:13.240355
+3	2026-11-28 07:26:22.753443
+4	2026-11-28 07:26:22.754536
 1	55.00	PENDING	0	NULL
 1	PENDING	READY_TO_SHIP	MARK_READY	NULL
 1	READY_TO_SHIP	SHIPPED	DISPATCH	NULL
@@ -69,18 +69,18 @@ START database/05_validation/030_smoke_tests.sql
 2	SHIPPED	40.00
 3	PLOW	Cable	ELECTRONICS	3	3
 2026-11	2	95.00	43.50
-2026-11-27 22:46:13.245567	OrderHeader	1	StatusCode	NULL	PENDING	4	BUILD
-2026-11-27 22:46:13.251384	OrderHeader	1	StatusCode	PENDING	READY_TO_SHIP	2	BUILD
-2026-11-27 22:46:13.256453	Shipment	1	Carrier	NULL	UPS	2	BUILD
-2026-11-27 22:46:13.256453	Shipment	1	TrackingNumber	NULL	DEMO-001	2	BUILD
-2026-11-27 22:46:13.256453	OrderHeader	1	StatusCode	READY_TO_SHIP	SHIPPED	2	BUILD
+2026-11-27 23:26:22.758049	OrderHeader	1	StatusCode	NULL	PENDING	4	BUILD
+2026-11-27 23:26:22.765084	OrderHeader	1	StatusCode	PENDING	READY_TO_SHIP	2	BUILD
+2026-11-27 23:26:22.770481	Shipment	1	Carrier	NULL	UPS	2	BUILD
+2026-11-27 23:26:22.770481	Shipment	1	TrackingNumber	NULL	DEMO-001	2	BUILD
+2026-11-27 23:26:22.770481	OrderHeader	1	StatusCode	READY_TO_SHIP	SHIPPED	2	BUILD
 1	SIMPLE	OrderHeader	NULL	ref	uq_orderheader_submissionreference,ix_order_customer_time	ix_order_customer_time	4	const	1	100.00	Backward index scan
 Smoke tests passed
 PASS database/05_validation/030_smoke_tests.sql
-BUILD SUCCEEDED; application database user=verify_rc4_app; role=verify_rc4_app_runtime; warehouse user=verify_rc4_etl
-Log file: /tmp/work/buildruns/20261127T224600Z-9bad104a/build.log
+BUILD SUCCEEDED; application database user=verify_rc5_app; role=verify_rc5_app_runtime; warehouse user=verify_rc5_etl
+Log file: /tmp/work/buildruns/20261127T232610Z-56cef1fc/build.log
 
-== python3 tests/test_database.py --disposable-db verify_rc4 ==
+== python3 tests/test_database.py --disposable-db verify_rc5 ==
 PASS Fresh seed: five accounts, two shipped orders, $95
 PASS T-31 runtime direct update denied
 PASS T-31 runtime cannot alter history
@@ -165,10 +165,10 @@ PASS T-65 every live row matches its open history version
 PASS T-65 the LAG grid and the pointer grid agree
 PASS Final required-child and shipment consistency
 PASS Final stock reconciliation: adjustments minus units on orders that were not cancelled
-84 checks passed on MySQL 8.4.13 at 2026-11-27 22:46 UTC
+84 checks passed on MySQL 8.4.13 at 2026-11-27 23:26 UTC
 (exit status 0)
 
-== python3 tests/test_app.py --disposable-db verify_rc4 ==
+== python3 tests/test_app.py --disposable-db verify_rc5 ==
 PASS T-76 an API request without a session gets 401 and the catalog code
 PASS T-76 a page request without a session goes to sign-in
 PASS T-66 a wrong password and an unknown login get the same refusal
@@ -234,10 +234,10 @@ PASS T-08 a signed-out cookie cannot be replayed
 PASS T-75 pages send a strict content security policy and framing protection
 PASS T-75 API responses are never cached
 PASS T-75 the session cookie is HttpOnly and SameSite
-65 application checks passed against verify_rc4 at 2026-11-27 22:46 UTC
+65 application checks passed against verify_rc5 at 2026-11-27 23:26 UTC
 (exit status 0)
 
-== python3 tests/test_warehouse.py --disposable-db verify_rc4 ==
+== python3 tests/test_warehouse.py --disposable-db verify_rc5 ==
 PASS T-81 the first sweep extracts every history row up to its fixed upper bound
 PASS T-81 the core holds one current row per order, line and shipment
 PASS T-81 shipped orders and revenue reconcile with the same ODS snapshot
@@ -260,10 +260,10 @@ PASS T-87 every report query runs against the read-only reporting database
 PASS T-87 DuckDB stores each fact column compressed (columnar storage)
 PASS T-88 the warehouse account cannot read accounts or sessions, change data, or run procedures
 PASS T-89 the Power BI pull prints every report with its data-as-of time and saves the evidence file
-22 warehouse checks passed against verify_rc4 at 2026-11-27 22:46 UTC
+22 warehouse checks passed against verify_rc5 at 2026-11-27 23:26 UTC
 (exit status 0)
 
-== python3 tests/test_build.py --source . --tag v2.0.0-rc4 --disposable-db verify_rc4 ==
+== python3 tests/test_build.py --source . --tag v2.0.0-rc5 --disposable-db verify_rc5 ==
 PASS T-48 existing database protected
 PASS T-48 requested tag accepted among aliases
 PASS T-48 missing tag
@@ -274,8 +274,8 @@ PASS T-48 traversal manifest
 PASS T-48 missing script
 PASS T-48 broken generator stops the build before any change
 PASS T-48 SQL failure stops build with diagnostic
-Partial failed build retained for inspection: bt_bc2ae6ee05d1
+Partial failed build retained for inspection: bt_a9b5a39c3d7f
 PASS T-48 initial setup failure logged
-Partial failed build retained for inspection: bt_796f646f01d0
+Partial failed build retained for inspection: bt_de42dd1ef0cc
 11 build safety checks passed
 (exit status 0)
