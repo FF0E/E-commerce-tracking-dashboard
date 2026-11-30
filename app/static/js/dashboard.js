@@ -30,6 +30,8 @@ async function load(day) {
     const d = await api('/api/dashboard' + (day ? '?date=' + day : ''));
     day = d.day;
     dayInput.value = day;
+    // Days after today (UTC) have no orders yet.
+    document.querySelector('[data-shift="1"]').disabled = day >= new Date().toISOString().slice(0, 10);
     const url = new URL(window.location.href);
     url.searchParams.set('date', day);
     window.history.replaceState(null, '', url);

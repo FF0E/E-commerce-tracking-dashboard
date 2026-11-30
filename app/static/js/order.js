@@ -52,7 +52,9 @@ async function load() {
       ? facts([['Carrier', s.CarrierName], ['Tracking number', el('span', { class: 'mono', text: s.TrackingNumber })], ['Dispatched', fmt.datetime(s.DispatchedAt) + ' UTC']])
       : el('p', { class: 'muted', text: o.StatusCode === 'CANCELLED' ? 'Not dispatched. The order was cancelled.' : 'Not dispatched yet.' }));
     const actions = document.getElementById('actions');
-    actions.replaceChildren(...d.actions.map(a => el('button', { type: 'button', class: 'primary', text: a.label, onclick: () => run(a).catch(showError) })));
+    // Cancelling is not the usual next step, so it does not get the main button style.
+    actions.replaceChildren(...d.actions.map(a => el('button', { type: 'button', class: a.to_status === 'CANCELLED' ? null : 'primary', text: a.label,
+      onclick: () => run(a).catch(showError) })));
     if (!d.actions.length) actions.append(el('p', { class: 'muted', text: 'No actions are available for this status and role.' }));
     document.getElementById('timeline').replaceChildren(el('table', {}, el('tbody', {}, d.timeline.map(t =>
       el('tr', {}, el('td', { text: fmt.datetime(t.ChangedAt) + ' UTC' }), el('td', {}, statusBadge(t.StatusCode, t.StatusName)))))));

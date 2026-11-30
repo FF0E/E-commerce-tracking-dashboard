@@ -69,11 +69,17 @@ async function openRecord(entity, id, at) {
       const row = el('tr', { class: 'selectable', title: 'Show the snapshot right after this change' },
         el('td', { class: 'small', text: fmt.datetime(e.EventTime) + ' UTC' }),
         el('td', {}, sentence(e), e.ChangeReason ? el('div', { class: 'small muted', text: 'Reason: ' + e.ChangeReason }) : null));
-      row.addEventListener('click', () => { precise = e.EventTime; asOf.value = e.EventTime.slice(0, 19).replace(' ', 'T'); showSnap(); });
+      const pick = () => { precise = e.EventTime; asOf.value = e.EventTime.slice(0, 19).replace(' ', 'T'); showSnap(); };
+      row.addEventListener('click', pick);
+      row.tabIndex = 0;  // reachable with Tab, opened with Enter or Space, like the grid rows
+      row.addEventListener('keydown', k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); pick(); } });
       return row;
     })));
     const asOf = el('input', { type: 'datetime-local', step: 1, value: precise.slice(0, 19).replace(' ', 'T') });
-    const compareTo = el('input', { type: 'datetime-local', step: 1, value: events[0].EventTime.slice(0, 19).replace(' ', 'T') });
+    // The field holds whole seconds, so the default is the first change rounded up to the next second: the record as it was created.
+    const created = new Date(events[0].EventTime.slice(0, 19).replace(' ', 'T') + 'Z');
+    created.setUTCSeconds(created.getUTCSeconds() + 1);
+    const compareTo = el('input', { type: 'datetime-local', step: 1, value: created.toISOString().slice(0, 19) });
     asOf.addEventListener('input', () => { precise = null; });
     const snapHolder = el('div');
     const diffHolder = el('div');

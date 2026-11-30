@@ -22,8 +22,9 @@ class GridError(ValueError):
 
 
 class Column:
-    def __init__(self, key, label, sql, kind='text', link=None, staff_only=False):
+    def __init__(self, key, label, sql, kind='text', link=None, staff_only=False, customer_hidden=False):
         self.key, self.label, self.sql, self.kind, self.link, self.staff_only = key, label, sql, kind, link, staff_only
+        self.customer_hidden = customer_hidden  # returned to customers for the page's use, but not shown as a column
 
 
 class Filter:
@@ -42,7 +43,7 @@ class Grid:
         staff = not user.is_customer
         return {
             'key': self.key, 'title': self.title, 'paging': self.paging, 'page_size': self.page_size,
-            'columns': [{'key': c.key, 'label': c.label, 'kind': c.kind, 'link': c.link}
+            'columns': [{'key': c.key, 'label': c.label, 'kind': 'hidden' if c.customer_hidden and not staff else c.kind, 'link': c.link}
                         for c in self.columns if staff or not c.staff_only],
             'filters': [{'key': f.key, 'label': f.label, 'kind': f.kind, 'lookup': f.lookup}
                         for f in self.filters.values() if staff or not f.staff_only],
@@ -231,7 +232,7 @@ GRIDS = {
          Column('region', 'State', 'h.Region'),
          Column('units', 'Units', ORDER_UNITS, 'int'),
          Column('value', 'Value', ORDER_VALUE, 'money'),
-         Column('carrier', 'Carrier', 'sh.Carrier'),
+         Column('carrier', 'Carrier', 'sh.Carrier', 'lookup:CARRIER'),
          Column('dispatched_at', 'Dispatched (UTC)', 'sh.DispatchedAt', 'datetime')],
         [('h.SubmittedAt', 'DESC', 'submitted_at'), ('h.OrderID', 'DESC', 'order_id')],
         [Filter('status', 'Status', 'h.StatusCode', 'select', 'ORDER_STATUS'),
@@ -255,7 +256,7 @@ GRIDS = {
     'products': Grid(
         'products', 'Products',
         'Product p JOIN Inventory i ON i.ProductID=p.ProductID',
-        [Column('product_id', 'ID', 'p.ProductID', 'int'),
+        [Column('product_id', 'ID', 'p.ProductID', 'int', customer_hidden=True),  # the shop's cart needs it
          Column('code', 'Code', 'p.ProductCode'),
          Column('name', 'Product', 'p.ProductName'),
          Column('category', 'Category', 'p.CategoryCode', 'lookup:PRODUCT_CATEGORY'),
@@ -263,8 +264,8 @@ GRIDS = {
          Column('cost', 'Cost', 'p.CurrentUnitCost', 'money', staff_only=True),
          Column('available', 'Available', 'i.AvailableQuantity', 'int'),
          Column('threshold', 'Low-stock threshold', 'i.LowStockThreshold', 'int', staff_only=True),
-         Column('low_stock', 'Low stock', '(p.IsActive=1 AND i.AvailableQuantity<=i.LowStockThreshold)', 'flag'),
-         Column('active', 'Active', 'p.IsActive', 'flag')],
+         Column('low_stock', 'Low stock', '(p.IsActive=1 AND i.AvailableQuantity<=i.LowStockThreshold)', 'flag', staff_only=True),
+         Column('active', 'Active', 'p.IsActive', 'flag', staff_only=True)],  # customers only see active products
         [('p.ProductCode', 'ASC', 'code')],
         [Filter('category', 'Category', 'p.CategoryCode', 'select', 'PRODUCT_CATEGORY'),
          Filter('name', 'Name starts with', 'p.ProductName', 'text_prefix'),

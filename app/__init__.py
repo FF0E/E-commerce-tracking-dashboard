@@ -90,7 +90,7 @@ def create_app(settings=None):
 
     @app.errorhandler(404)
     def not_found(exc):
-        return error_response('not_found', 404)
+        return error_response('not_found:page', 404)
 
     @app.errorhandler(500)
     def internal_error(exc):

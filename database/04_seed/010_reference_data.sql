@@ -68,6 +68,7 @@ INSERT INTO ErrorCatalog(ErrorCode,ErrorClass,HttpStatus,UserMessage,CallerActio
 ('forbidden:no_customer_profile','REJECTED',403,'Only customer accounts can place orders.','Do not retry.'),
 ('forbidden:history_is_append_only','CRITICAL',403,'History records cannot be changed or deleted.','Stop. Someone tried to alter history; review the database account that did it.'),
 ('not_found','REJECTED',404,'The record was not found.','Check the number and try again.'),
+('not_found:page','REJECTED',404,'That page does not exist.','Check the address, or use the menu.'),
 ('not_found:order','REJECTED',404,'That order was not found.','Check the order number. Customers can only see their own orders.'),
 ('not_found:product','REJECTED',404,'That product was not found.','Check the product and try again.'),
 ('not_found:account','REJECTED',404,'That account was not found.','Check the account and try again.'),
