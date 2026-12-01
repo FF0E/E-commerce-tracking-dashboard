@@ -1,7 +1,7 @@
-Environment: MySQL 8.4.13 in the Docker container mysql84 (data on a Docker volume), database recov_test built from tag v2.0.0-rc1
+Environment: MySQL 8.4.13 in the Docker container mysql84 (data on a Docker volume), database recov_test built from tag v2.0.0
 and filled with tools/generate_data.py (120,000 orders). The kill command sends SIGKILL to the server process.
 
-Crash recovery check on recov_test, 2026-11-27 14:19 UTC; kill: docker kill --signal KILL mysql84; start: docker start mysql84
+Crash recovery check on recov_test, 2026-12-01 21:28 UTC; kill: docker kill --signal KILL mysql84; start: docker start mysql84
 PASS T-44 durable commits are configured (innodb_flush_log_at_trx_commit=1, sync_binlog=1)
 PASS T-44 an open transaction has written business rows and their history versions, uncommitted
 PASS T-44 the server stopped abruptly with the transaction still open
@@ -14,5 +14,5 @@ PASS T-44 the uncommitted stock change and its history version are gone
 PASS T-44 every live row still matches its open history version
 PASS T-44 stock still equals deliveries minus units on orders that were not cancelled
 PASS T-44 after the restart the application serves the same session again
-12 crash recovery checks passed; the server was down 0.4 s and accepted connections 4.8 s after the start command
+12 crash recovery checks passed; the server was down 0.3 s and accepted connections 3.7 s after the start command
 (exit status 0)
