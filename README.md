@@ -42,9 +42,9 @@ Passwords are requested through hidden prompts unless supplied through `DB_ADMIN
 Commit the repository contents, then create a release tag. For example, after committing:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
-bash build/build_database.sh annberjin E-commerce-tracking-dashboard v1.0.0 ecommerce_demo
+git tag v2.0.0
+git push origin v2.0.0
+bash build/build_database.sh annberjin E-commerce-tracking-dashboard v2.0.0 ecommerce_demo
 ```
 
 Use a release tag that contains the complete database build. Authenticate Git normally for a private repository. The build clones the exact tag, records its commit, checks `database/manifest.txt`, then runs its SQL files in order. It refuses existing databases or conflicting generated MySQL identities. Choose a new database name for another build. Partial failed builds are retained for inspection.
@@ -52,7 +52,7 @@ Use a release tag that contains the complete database build. Authenticate Git no
 To verify a committed local tag before publishing it:
 
 ```bash
-bash build/build_database.sh annberjin E-commerce-tracking-dashboard v1.0.0 ecommerce_demo --source .
+bash build/build_database.sh annberjin E-commerce-tracking-dashboard v2.0.0 ecommerce_demo --source .
 ```
 
 The build substitutes validated database/account names and generated password hashes into the SQL templates. Run the build script instead of feeding templates directly to `mysql`.
@@ -115,7 +115,7 @@ Run the checks on a fresh disposable build, one suite after another. They add fi
 python3 tests/test_database.py --disposable-db ecommerce_demo
 python3 tests/test_app.py --disposable-db ecommerce_demo
 python3 tests/test_warehouse.py --disposable-db ecommerce_demo
-python3 tests/test_build.py --source . --tag v1.0.0 --disposable-db ecommerce_demo
+python3 tests/test_build.py --source . --tag v2.0.0 --disposable-db ecommerce_demo
 ```
 
 These checks exercise database rules, permissions, retries, atomic rollback, concurrency, safe build failures, the web application's sign-in, ownership filters, CSRF protection, metadata-driven forms and workflow, the audit trail, and the warehouse sweep and reports. Build tests use temporary Git fixtures and retain deliberately incomplete databases for inspection. Server crash recovery and backup restoration need control of the MySQL server, so they run on their own, against a disposable build: `tests/test_crash_recovery.py --disposable-db <db> --kill "<command that kills mysqld>" --start "<command that starts it>"` and `tests/test_backup_restore.py --disposable-db <db> --target-host <empty MySQL server>`.
