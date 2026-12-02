@@ -1,10 +1,10 @@
-Verification of release tag v2.0.0 (commit a6a2e62aaf14f200e8e4fc76ad8768934080ab73), 2026-12-01 21:26 UTC
+Verification of release tag v2.0.0 (commit 57cab767e00207d18ed917e4ea128bc3239c2b1c), 2026-12-02 21:36 UTC
 Python 3.13.18, DuckDB 2.0.1
 
 == bash build/build_database.sh annberjin E-commerce-tracking-dashboard v2.0.0 verify_v200 --source . ==
 START tag=v2.0.0 database=verify_v200
 MySQL server=8.4.13; client=mysql  Ver 8.4.13 for Linux on x86_64 (MySQL Community Server - GPL)
-Verified tag=v2.0.0 commit=a6a2e62aaf14f200e8e4fc76ad8768934080ab73
+Verified tag=v2.0.0 commit=57cab767e00207d18ed917e4ea128bc3239c2b1c
 START database/00_create_database.sql
 PASS database/00_create_database.sql
 START database/01_schema/010_reference_tables.sql
@@ -33,20 +33,20 @@ PASS database/03_security/010_grants.sql
 START database/04_seed/010_reference_data.sql
 PASS database/04_seed/010_reference_data.sql
 START database/04_seed/020_sample_data.sql
-1	2026-12-02 05:26:50.922724
+1	2026-12-03 05:36:42.059797
 2	NULL
 3	NULL
 4	NULL
 5	NULL
-2	2026-12-02 05:26:50.940858
+2	2026-12-03 05:36:42.074832
 1	NULL
 2	NULL
 3	NULL
 0	20	0	1	NULL
 0	20	0	2	NULL
 0	3	0	3	warning:low_stock
-3	2026-12-02 05:26:50.959150
-4	2026-12-02 05:26:50.960680
+3	2026-12-03 05:36:42.092616
+4	2026-12-03 05:36:42.094142
 1	55.00	PENDING	0	NULL
 1	PENDING	READY_TO_SHIP	MARK_READY	NULL
 1	READY_TO_SHIP	SHIPPED	DISPATCH	NULL
@@ -69,16 +69,16 @@ START database/05_validation/030_smoke_tests.sql
 2	SHIPPED	40.00
 3	PLOW	Cable	ELECTRONICS	3	3
 2026-12	2	95.00	43.50
-2026-12-01 21:26:50.966226	OrderHeader	1	StatusCode	NULL	PENDING	4	BUILD
-2026-12-01 21:26:50.974783	OrderHeader	1	StatusCode	PENDING	READY_TO_SHIP	2	BUILD
-2026-12-01 21:26:50.981998	Shipment	1	Carrier	NULL	UPS	2	BUILD
-2026-12-01 21:26:50.981998	Shipment	1	TrackingNumber	NULL	DEMO-001	2	BUILD
-2026-12-01 21:26:50.981998	OrderHeader	1	StatusCode	READY_TO_SHIP	SHIPPED	2	BUILD
+2026-12-02 21:36:42.100025	OrderHeader	1	StatusCode	NULL	PENDING	4	BUILD
+2026-12-02 21:36:42.108257	OrderHeader	1	StatusCode	PENDING	READY_TO_SHIP	2	BUILD
+2026-12-02 21:36:42.116413	Shipment	1	Carrier	NULL	UPS	2	BUILD
+2026-12-02 21:36:42.116413	Shipment	1	TrackingNumber	NULL	DEMO-001	2	BUILD
+2026-12-02 21:36:42.116413	OrderHeader	1	StatusCode	READY_TO_SHIP	SHIPPED	2	BUILD
 1	SIMPLE	OrderHeader	NULL	ref	uq_orderheader_submissionreference,ix_order_customer_time	ix_order_customer_time	4	const	1	100.00	Backward index scan
 Smoke tests passed
 PASS database/05_validation/030_smoke_tests.sql
 BUILD SUCCEEDED; application database user=verify_v200_app; role=verify_v200_app_runtime; warehouse user=verify_v200_etl
-Log file: /tmp/work/buildruns/20261201T212637Z-bc7a5efc/build.log
+Log file: /tmp/work/buildruns/20261202T213627Z-2f43b794/build.log
 
 == python3 tests/test_database.py --disposable-db verify_v200 ==
 PASS Fresh seed: five accounts, two shipped orders, $95
@@ -100,6 +100,7 @@ PASS T-03 normalized duplicate product code
 PASS T-11 overprecision price
 PASS T-55 unknown category rejected
 PASS T-55 one INSERT makes a new category valid
+PASS T-16 a new product gets exactly one inventory row, at zero stock, and both rows are recorded in history
 PASS T-11 fractional stock adjustment
 PASS T-05 invalid boolean
 PASS T-04 blank product name
@@ -126,10 +127,13 @@ PASS T-34 changed order reference
 PASS T-22 skip readiness
 PASS T-58 customer cannot take a staff action
 PASS T-58 unknown action rejected
+PASS T-21 marking an order ready changes its status and history, and not the stock
 PASS T-59 dispatch form requires a tracking number
 PASS T-59 dispatch form rejects fields it does not define
 PASS T-59 carrier must come from the CARRIER domain
+PASS T-25 the dispatch form has no time field, so a caller cannot supply the dispatch time
 PASS T-23 trigger ships without stock change
+PASS T-25 the dispatch time comes from the database clock
 PASS T-24 duplicate shipment
 PASS T-28 shipped cancellation
 PASS T-29 tracking correction retains dispatch time and records the reason
@@ -149,6 +153,10 @@ PASS T-62 the failed attempt survives the rollback in RejectedOperation
 PASS T-36 failed reference can be retried
 PASS T-37 competing orders cannot oversell
 PASS T-39 dispatch and cancellation serialize
+PASS T-38 concurrent stock adjustments keep both changes
+PASS T-38 an order whose second line cannot get its stock row in time is stopped
+PASS T-38 the timed-out order left nothing behind, and the attempt is logged
+PASS T-43 a retry sent while the first attempt is still running returns the same order, never a second one
 PASS T-32 session termination rolls back stock and history
 PASS T-01 primary key
 PASS T-02 foreign key
@@ -156,6 +164,8 @@ PASS T-04 NOT NULL
 PASS T-05 CHECK
 PASS T-63 history cannot be edited even by the build account
 PASS T-63 history cannot be deleted even by the build account
+PASS T-06 the administrator creates one account for each role, and only the customer account gets a customer profile
+PASS T-06 each new account and the customer profile are recorded in history
 PASS T-08 inactive staff cannot mutate
 PASS T-08 deactivation ends an already open page
 PASS Activation history uses the normalized boolean
@@ -165,7 +175,7 @@ PASS T-65 every live row matches its open history version
 PASS T-65 the LAG grid and the pointer grid agree
 PASS Final required-child and shipment consistency
 PASS Final stock reconciliation: adjustments minus units on orders that were not cancelled
-84 checks passed on MySQL 8.4.13 at 2026-12-01 21:26 UTC
+94 checks passed on MySQL 8.4.13 at 2026-12-02 21:36 UTC
 (exit status 0)
 
 == python3 tests/test_app.py --disposable-db verify_v200 ==
@@ -183,11 +193,14 @@ PASS T-72 a field the form does not define is refused
 PASS T-51 staff create a product through the API
 PASS T-51 staff add stock, and a repeated submission returns the original result with a warning
 PASS T-51 a customer cannot reach a staff procedure through its endpoint
+PASS T-40 the low-stock list holds only active products at or below the threshold, fewest units first, then by code
 PASS T-46 a write without the CSRF token is refused before it reaches the database
 PASS T-56 the state must come from REGION_{country}, checked in the application too
 PASS T-74 a database rejection comes back with the catalog class, status and message
 PASS T-74 the reference on the error matches the RejectedOperation row
 PASS T-51 a customer places an order through the API
+PASS T-43 a connection lost during an order answers unconfirmed, with what to do next
+PASS T-43 the retry with the same reference creates exactly one order
 PASS T-30 a customer sees own order without cost, profit, or the audit events
 PASS T-30 another customer's order looks exactly like a missing one
 PASS T-30 a customer cannot act on another customer's order
@@ -234,7 +247,7 @@ PASS T-08 a signed-out cookie cannot be replayed
 PASS T-75 pages send a strict content security policy and framing protection
 PASS T-75 API responses are never cached
 PASS T-75 the session cookie is HttpOnly and SameSite
-65 application checks passed against verify_v200 at 2026-12-01 21:26 UTC
+68 application checks passed against verify_v200 at 2026-12-02 21:36 UTC
 (exit status 0)
 
 == python3 tests/test_warehouse.py --disposable-db verify_v200 ==
@@ -260,10 +273,12 @@ PASS T-87 every report query runs against the read-only reporting database
 PASS T-87 DuckDB stores each fact column compressed (columnar storage)
 PASS T-88 the warehouse account cannot read accounts or sessions, change data, or run procedures
 PASS T-89 the Power BI pull prints every report with its data-as-of time and saves the evidence file
-22 warehouse checks passed against verify_v200 at 2026-12-01 21:26 UTC
+22 warehouse checks passed against verify_v200 at 2026-12-02 21:36 UTC
 (exit status 0)
 
 == python3 tests/test_build.py --source . --tag v2.0.0 --disposable-db verify_v200 ==
+PASS T-47 the database records the release tag and its commit
+PASS T-47 every manifest script ran once, in order, and succeeded
 PASS T-48 existing database protected
 PASS T-48 requested tag accepted among aliases
 PASS T-48 missing tag
@@ -274,8 +289,8 @@ PASS T-48 traversal manifest
 PASS T-48 missing script
 PASS T-48 broken generator stops the build before any change
 PASS T-48 SQL failure stops build with diagnostic
-Partial failed build retained for inspection: bt_d499fc620a02
+Partial failed build retained for inspection: bt_419cd8d42707
 PASS T-48 initial setup failure logged
-Partial failed build retained for inspection: bt_ae2737d87417
-11 build safety checks passed
+Partial failed build retained for inspection: bt_22f8308574e7
+13 build safety checks passed
 (exit status 0)

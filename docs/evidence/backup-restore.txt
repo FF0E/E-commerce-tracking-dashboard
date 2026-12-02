@@ -2,7 +2,7 @@ Environment: source MySQL 8.4.13 in the Docker container mysql84, database recov
 tools/generate_data.py; target a new, empty MySQL 8.4.13 container (mysql84-restore) reached at 127.0.0.1:3307, whose own
 mysql client loaded the backup.
 
-Backup and restore check of recov_test, 2026-12-01 21:29 UTC; source 127.0.0.1:3306, target 127.0.0.1:3307
+Backup and restore check of recov_test, 2026-12-02 21:39 UTC; source 127.0.0.1:3306, target 127.0.0.1:3307
 PASS T-45 the database's five MySQL identities exist on the source
 PASS T-45 mysqldump wrote one consistent backup (single transaction, with routines, triggers, and views)
 PASS T-45 the backup and the accounts file are readable by their owner only
@@ -20,5 +20,5 @@ PASS T-45 the restored accounts have exactly the grants they had on the source
 PASS T-45 the application account signs a person in on the restored database through its procedures
 PASS T-45 the application account still cannot write tables directly
 PASS T-45 the warehouse account can read the history tables but not the accounts
-17 backup and restore checks passed. Backup taken 2026-12-01 21:29:08 UTC (the recovery point): 160.4 MB, SHA-256 9603a8f144cfd6bb9fef80ab50df3c7c61535a534684ac64433bc1ec3bedf9fb, written in 2.6 s; restored in 26.0 s. 32 tables, 988,336 rows. Backup kept in /tmp/backup-recov_test-6hnr8u89
+17 backup and restore checks passed. Backup taken 2026-12-02 21:39:11 UTC (the recovery point): 160.4 MB, SHA-256 b882cdb9f7fcf6e390d5122ef731b86bd8304e248739a48ac4aa41b0d12038d2, written in 2.3 s; restored in 25.1 s. 32 tables, 988,395 rows. Backup kept in /tmp/backup-recov_test-b9phb8os
 (exit status 0)
