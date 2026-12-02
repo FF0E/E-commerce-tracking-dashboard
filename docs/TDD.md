@@ -7,8 +7,8 @@
 | Project title | E-commerce Order Tracking Dashboard |
 | Prepared by | Bernardo Xie He & Henry Zhou |
 | Course | 01:198:437:01 |
-| Date | November 27, 2026 |
-| Version | 1.5 |
+| Date | December 2, 2026 |
+| Version | 1.6 |
 | Requirements baseline | [FRD v1.9](FRD.md) |
 | Repository | https://github.com/annberjin/E-commerce-tracking-dashboard |
 
@@ -610,7 +610,7 @@ The lookup tries the exact code, then the prefix before the colon, then `unexpec
 
 Use a disposable database with fictional accounts for each role, including two customers/staff, active/inactive products, boundary stock levels, all order statuses, and dispatches at date/month boundaries. The $55 order contains two $20 units and one $15 unit; another shipped order worth $40 gives $95 total.
 
-Results for version 1.5 are in `docs/evidence/test-results.txt`: a fresh build of the release tag followed by the database (84 checks), application (65), warehouse (22), and build (11) suites in `tests/`. The performance study (T-50) is in `docs/evidence/performance-study.md`. Server crash recovery (T-44) and backup restoration (T-45) need control of the MySQL server, so they run on their own (`tests/test_crash_recovery.py`, `tests/test_backup_restore.py`); their results are in `docs/evidence/crash-recovery.txt` and `docs/evidence/backup-restore.txt`. Part one's results are in `docs/evidence/database-verification.txt`. Record setup, SQL/HTTP action, expected/actual result, pass/fail, and query/log evidence for every test and parameter variant. Use an isolated identity for constraint tests and the actual runtime identity for permission tests. Inject failures only in the disposable environment.
+Results for version 1.6 are in `docs/evidence/test-results.txt`: a fresh build of the release tag followed by the database (94 checks), application (68), warehouse (22), and build (13) suites in `tests/`. The performance study (T-50) is in `docs/evidence/performance-study.md`. Server crash recovery (T-44) and backup restoration (T-45) need control of the MySQL server, so they run on their own (`tests/test_crash_recovery.py`, `tests/test_backup_restore.py`); their results are in `docs/evidence/crash-recovery.txt` and `docs/evidence/backup-restore.txt`. Part one's results are in `docs/evidence/database-verification.txt`. Record setup, SQL/HTTP action, expected/actual result, pass/fail, and query/log evidence for every test and parameter variant. Use an isolated identity for constraint tests and the actual runtime identity for permission tests. Inject failures only in the disposable environment.
 
 | Test | FRD acceptance | Action | Expected result |
 | --- | --- | --- | --- |
@@ -638,7 +638,7 @@ Results for version 1.5 are in `docs/evidence/test-results.txt`: a fresh build o
 | T-22 | AC-05 | Attempt skipped/backward/terminal transitions or an unknown status. | Each rejected without state changes. |
 | T-23 | AC-05, AC-15 | Dispatch a ready order with valid shipment details. | One Shipment; trigger updates header to SHIPPED; no stock deduction; audits present. |
 | T-24 | AC-05 | Fail dispatch after readiness committed; separately attempt missing tracking or a second shipment. | Readiness retained on failed dispatch; no partial shipment/status/audits; invalid duplicates rejected. |
-| T-25 | AC-05 | Supply a dispatch timestamp earlier than readiness in a controlled database test. | Rejected; no shipment or status update. |
+| T-25 | AC-05 | Try to supply the dispatch time in the dispatch form, then dispatch. | The time field is refused as unknown; the dispatch time comes from the database clock, so it cannot be earlier than readiness. |
 | T-26 | AC-06 | Cancel an eligible order with a reason. | Header CANCELLED; stock restored once; lines retained; audits present. |
 | T-27 | AC-06 | Cancel the same order again. | No additional stock or audit mutation. |
 | T-28 | AC-06 | Cancel a shipped order, omit reason, or use an unauthorized role. | Each denied without changes. |
@@ -754,5 +754,6 @@ The final demonstration uses the same test IDs and saves its executed SQL/HTTP a
 | 1.3 | October 25, 2026 | Midterm submission. |
 | 1.4 | November 26, 2026 | Final project: database-issued sessions and the database clock in every procedure (Sections 9.2, 12.2); per-table history tables replacing AuditLog (Sections 7.5, 9.5); metadata tables, workflow procedure, and error catalog (Sections 4.3, 7.4, 12.4); web application API (Section 4.2); warehouse and reporting design (Section 11.2); measured indexes and performance (Sections 10.2, 11.1); tests T-52 to T-90 and traceability for FR-22 to FR-28. |
 | 1.5 | November 27, 2026 | Control page with database checks (Section 4.2, FR-29): query plans, refused direct writes, and a refused workflow action; SHOW VIEW on the audit views (Section 12.1); tests T-91 to T-93. Architecture and wireframes redrawn from the part one drawing (Section 4.1). |
+| 1.6 | December 2, 2026 | The remaining planned tests are automated (T-06, T-16, T-21, T-38, T-40, T-43, T-47), and T-25 now checks that the dispatch time comes from the database clock. The low-stock list is sorted as RQ-02 says, and a connection lost in the middle of a change now answers `unconfirmed`, as Section 12.4 describes. |
 
 Responses to the professor's midterm questions are in [MidtermFeedback.md](MidtermFeedback.md).

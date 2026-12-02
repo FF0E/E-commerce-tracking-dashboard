@@ -4,7 +4,7 @@ Recorded output from real runs, so every claim in the FRD and TDD can be checked
 
 | File | What it shows | Requirements and tests |
 | --- | --- | --- |
-| `test-results.txt` | A fresh build of the release tag with every validation script passing, followed by the database (84 checks), application (65), warehouse (22), and build (11) test suites on that build. | TDD Section 13; T-01 to T-93 except T-43 to T-45 |
+| `test-results.txt` | A fresh build of the release tag with every validation script passing, followed by the database (94 checks), application (68), warehouse (22), and build (13) test suites on that build. | TDD Section 13; T-01 to T-93 except T-44, T-45, and T-50 |
 | `data-generation.txt` | The generator's report for the demo database: rows loaded per table with timings, final table sizes, orders by status, and the invariant checks (all 0). | FR-28, AC-20 |
 | `performance-study.md` | Read paths with plans, each index with and without it, OFFSET against keyset paging, the audit view designs, the operational database against the warehouse, end-to-end timings through the application, writes under concurrent load, and the invariants afterwards; with EXPLAIN ANALYZE output in the appendix. | T-50; TDD Sections 10.2 and 11.1 |
 | `powerbi-pull.md` | The simulated Power BI import: every report query run against the reporting database, with the sweep and the time the data is as of, and the column compression of the fact table. | FR-27, RQ-06; T-89 |
