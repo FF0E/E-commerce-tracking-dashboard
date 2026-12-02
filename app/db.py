@@ -69,7 +69,16 @@ class Database:
         except mysql.connector.Error as exc:
             raise self._translate(exc, write=False) from exc
         finally:
+            self._release(connection)
+
+    @staticmethod
+    def _release(connection):
+        """Give a connection back to the pool. One that broke during the call cannot be reset; the pool
+        reconnects it on its next use, and the caller still gets the original error (such as 'unconfirmed')."""
+        try:
             connection.close()
+        except mysql.connector.Error:
+            log.warning('a broken connection went back to the pool; it reconnects on its next use')
 
     def query_one(self, sql, params=()):
         rows = self.query(sql, params)
@@ -94,7 +103,7 @@ class Database:
             try:
                 connection.rollback()
             finally:
-                connection.close()
+                self._release(connection)
 
     def call(self, name, *args, retry=True):
         """Call a procedure and return the rows of its result sets. A deadlock or lock timeout is
@@ -123,7 +132,7 @@ class Database:
         except mysql.connector.Error as exc:
             raise self._translate(exc, write=True) from exc
         finally:
-            connection.close()
+            self._release(connection)
 
     @staticmethod
     def _translate(exc, write):

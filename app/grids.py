@@ -34,10 +34,17 @@ class Filter:
 
 
 class Grid:
-    def __init__(self, key, title, source, columns, sort, filters, screens, scope=None, paging='keyset', page_size=50):
+    def __init__(self, key, title, source, columns, sort, filters, screens, scope=None, paging='keyset', page_size=50, flag_sorts=None):
         self.key, self.title, self.source, self.columns, self.sort = key, title, source, columns, sort
         self.filters = {f.key: f for f in filters}
         self.screens, self.scope, self.paging, self.page_size = screens, scope, paging, page_size
+        self.flag_sorts = flag_sorts or {}  # a flag filter that brings its own order, such as the low-stock list
+
+    def sort_for(self, args):
+        for key, sort in self.flag_sorts.items():
+            if args.get(key) == '1':
+                return sort
+        return self.sort
 
     def definition(self, user):
         staff = not user.is_customer
@@ -116,12 +123,13 @@ class Grid:
         """The statement and parameters of one page, as page() runs it (the Control page shows its plan)."""
         limit = min(max(int(args.get('limit') or self.page_size), 1), 200)
         clauses, params = self._where(user, args)
-        order = ', '.join('%s %s' % (sql, direction) for sql, direction, _ in self.sort)
+        sort = self.sort_for(args)
+        order = ', '.join('%s %s' % (sql, direction) for sql, direction, _ in sort)
         if self.paging == 'keyset':
             after = args.get('after')
             if after:
-                cursor = self._parse_cursor(after)
-                clause, values = self._keyset_clause(cursor)
+                cursor = self._parse_cursor(after, sort)
+                clause, values = self._keyset_clause(cursor, sort)
                 clauses.append(clause)
                 params += values
             where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
@@ -142,7 +150,7 @@ class Grid:
         if self.paging == 'keyset':
             next_cursor = None
             if has_more and rows:
-                next_cursor = json.dumps([_jsonable(rows[-1][key]) for _, _, key in self.sort])
+                next_cursor = json.dumps([_jsonable(rows[-1][key]) for _, _, key in self.sort_for(args)])
             return {'rows': [_row(r) for r in rows], 'next': next_cursor, 'has_more': has_more,
                     'elapsed_ms': round(elapsed * 1000, 1)}
         return {'rows': [_row(r) for r in rows], 'page': min(max(int(args.get('page') or 1), 1), 200), 'has_more': has_more,
@@ -158,15 +166,15 @@ class Grid:
         n = db.query_one(sql, params)['n']
         return {'count': min(n, cap) if cap else n, 'capped': bool(cap and n > cap)}
 
-    def _parse_cursor(self, text):
+    def _parse_cursor(self, text, sort):
         try:
             values = json.loads(text)
         except ValueError:
             raise GridError('Invalid page cursor.') from None
-        if not isinstance(values, list) or len(values) != len(self.sort):
+        if not isinstance(values, list) or len(values) != len(sort):
             raise GridError('Invalid page cursor.')
         parsed = []
-        for value, (_, _, key) in zip(values, self.sort):
+        for value, (_, _, key) in zip(values, sort):
             column = next(c for c in self.columns if c.key == key)
             try:
                 parsed.append(datetime.fromisoformat(value) if column.kind == 'datetime'
@@ -175,11 +183,11 @@ class Grid:
                 raise GridError('Invalid page cursor.') from None
         return parsed
 
-    def _keyset_clause(self, cursor):
+    def _keyset_clause(self, cursor, sort):
         """(a, b) after (x, y) written out as a < x OR (a = x AND b < y), which MySQL turns into an index range."""
         parts, params = [], []
-        for i, (sql, direction, _) in enumerate(self.sort):
-            equal = ['%s = %%s' % s for s, _, _ in self.sort[:i]]
+        for i, (sql, direction, _) in enumerate(sort):
+            equal = ['%s = %%s' % s for s, _, _ in sort[:i]]
             parts.append('(' + ' AND '.join(equal + ['%s %s %%s' % (sql, '<' if direction == 'DESC' else '>')]) + ')')
             params += cursor[:i] + [cursor[i]]
         return '(' + ' OR '.join(parts) + ')', params
@@ -273,7 +281,9 @@ GRIDS = {
          Filter('low_stock', 'Low stock only', 'p.IsActive=1 AND i.AvailableQuantity<=i.LowStockThreshold', 'flag', staff_only=True),
          Filter('inactive', 'Inactive only', 'p.IsActive=0', 'flag', staff_only=True)],
         ('PRODUCTS', 'LOW_STOCK', 'CATALOG'),
-        scope=lambda user: ('p.IsActive = 1', []) if user.is_customer else (None, [])),
+        scope=lambda user: ('p.IsActive = 1', []) if user.is_customer else (None, []),
+        # RQ-02: the low-stock list shows the fewest units first, then by code. It is short, so no index is needed.
+        flag_sorts={'low_stock': [('i.AvailableQuantity', 'ASC', 'available'), ('p.ProductCode', 'ASC', 'code')]}),
     'accounts': Grid(
         'accounts', 'Accounts',
         'UserAccount u JOIN Role r ON r.RoleCode=u.RoleCode LEFT JOIN Customer c ON c.CustomerID=u.AccountID',
