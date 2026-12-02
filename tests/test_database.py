@@ -13,6 +13,7 @@ import json
 import os
 import secrets
 from threading import Barrier
+import time
 import uuid
 
 import mysql.connector
@@ -162,6 +163,10 @@ def main():
         query("INSERT INTO IndicatorValue(IndicatorName,IndicatorValue,Description,DisplayOrder) VALUES('PRODUCT_CATEGORY','GARDEN','Garden',90)", conn=owner)
         garden = call('sp_create_product', staff, 'NEWCAT', 'Garden hose', 'GARDEN', '9.00', '4.00', '3')[0]['ProductID']
         check('T-55 one INSERT makes a new category valid', one('SELECT CategoryCode FROM Product WHERE ProductID=%s', (garden,)) == 'GARDEN')
+        check('T-16 a new product gets exactly one inventory row, at zero stock, and both rows are recorded in history',
+              query('SELECT AvailableQuantity,LowStockThreshold FROM Inventory WHERE ProductID=%s', (garden,)) == [(0, 3)]
+              and one('SELECT COUNT(*) FROM ProductHistory WHERE ProductID=%s', (garden,)) == 1
+              and one('SELECT COUNT(*) FROM InventoryHistory WHERE ProductID=%s', (garden,)) == 1)
         reject('T-11 fractional stock adjustment', lambda: call('sp_adjust_stock', staff, 1, '1.5', 'Fraction', 'fraction'))
         reject('T-05 invalid boolean', lambda: call('sp_update_product', staff, 1, 'Lamp', 'HOME_OFFICE', '20.00', '11.00', '3', '2'))
         reject('T-04 blank product name', lambda: call('sp_create_product', staff, 'BLANK', ' ', 'HOME_OFFICE', '1', '1', '3'))
@@ -211,15 +216,25 @@ def main():
         reject('T-22 skip readiness', lambda: action(staff, oid, 'DISPATCH', {'carrier': 'UPS', 'tracking_number': 'TRACK'}), message='conflict:status')
         reject('T-58 customer cannot take a staff action', lambda: action(customer, oid, 'MARK_READY'), message='forbidden:transition')
         reject('T-58 unknown action rejected', lambda: action(staff, oid, 'TELEPORT'), message='conflict:status')
-        action(staff, oid, 'MARK_READY')
+        stock = query('SELECT * FROM Inventory ORDER BY ProductID')
+        ready = action(staff, oid, 'MARK_READY')
+        check('T-21 marking an order ready changes its status and history, and not the stock',
+              ready['StatusCode'] == 'READY_TO_SHIP' and one('SELECT StatusCode FROM OrderHeader WHERE OrderID=%s', (oid,)) == 'READY_TO_SHIP'
+              and query('SELECT StatusCode,ChangedByAccountID FROM OrderHeaderHistory WHERE OrderID=%s ORDER BY HistoryID DESC LIMIT 1', (oid,)) == [('READY_TO_SHIP', STAFF)]
+              and query('SELECT * FROM Inventory ORDER BY ProductID') == stock)
         reject('T-59 dispatch form requires a tracking number', lambda: action(staff, oid, 'DISPATCH', {'carrier': 'UPS'}), message='invalid:tracking_number')
         reject('T-59 dispatch form rejects fields it does not define', lambda: action(staff, oid, 'DISPATCH', {'carrier': 'UPS', 'tracking_number': 'T', 'note': 'x'}), message='invalid:unknown_field')
         reject('T-59 carrier must come from the CARRIER domain', lambda: action(staff, oid, 'DISPATCH', {'carrier': 'PIGEON', 'tracking_number': 'T'}), message='invalid:carrier')
+        reject('T-25 the dispatch form has no time field, so a caller cannot supply the dispatch time',
+               lambda: action(staff, oid, 'DISPATCH', {'carrier': 'UPS', 'tracking_number': 'TRACK', 'dispatched_at': '2020-01-01 00:00:00'}),
+               message='invalid:unknown_field')
         stock = query('SELECT * FROM Inventory ORDER BY ProductID')
         shipped = action(staff, oid, 'DISPATCH', {'carrier': 'UPS', 'tracking_number': 'TRACK'})
         check('T-23 trigger ships without stock change',
               shipped['StatusCode'] == 'SHIPPED' and one('SELECT StatusCode FROM OrderHeader WHERE OrderID=%s', (oid,)) == 'SHIPPED'
               and query('SELECT * FROM Inventory ORDER BY ProductID') == stock)
+        check('T-25 the dispatch time comes from the database clock',
+              abs((one('SELECT DispatchedAt FROM Shipment WHERE OrderID=%s', (oid,)) - one('SELECT UTC_TIMESTAMP(6)')).total_seconds()) < 60)
         reject('T-24 duplicate shipment', lambda: action(staff, oid, 'DISPATCH', {'carrier': 'UPS', 'tracking_number': 'TRACK'}), message='conflict:status')
         reject('T-28 shipped cancellation', lambda: action(staff, oid, 'CANCEL', {'reason': 'Invalid'}), message='conflict:status')
         dispatched = one('SELECT DispatchedAt FROM Shipment WHERE OrderID=%s', (oid,))
@@ -323,6 +338,74 @@ def main():
             results = list(pool.map(terminal, ['dispatch', 'cancel']))
         check('T-39 dispatch and cancellation serialize', sorted(results) == ['accepted', 'rejected'])
 
+        # Two staff members adjust the same product at the same moment: neither change is lost.
+        start = one('SELECT AvailableQuantity FROM Inventory WHERE ProductID=2')
+        barrier = Barrier(2)
+
+        def adjust(job):
+            session, change, reference = job
+            connection = connect()
+            try:
+                barrier.wait(timeout=10)
+                return call('sp_adjust_stock', session, 2, change, 'Concurrent count', reference, conn=connection)[0]
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(adjust, [(staff, '3', 'concurrent-a'), (staff2, '4', 'concurrent-b')]))
+        check('T-38 concurrent stock adjustments keep both changes',
+              one('SELECT AvailableQuantity FROM Inventory WHERE ProductID=2') == start + 7
+              and one("SELECT COUNT(*) FROM StockAdjustment WHERE AdjustmentReference IN ('concurrent-a','concurrent-b')") == 2)
+
+        # A lock timeout in the middle of an order: the first line is written, the second line's stock row is held.
+        def held_stock(product):
+            locker = connect(owner=True)
+            locker.start_transaction()
+            query('SELECT AvailableQuantity FROM Inventory WHERE ProductID=%s FOR UPDATE', (product,), conn=locker)
+            return locker
+
+        def wait_for_lock(connection):
+            for _ in range(100):
+                if one("SELECT COUNT(*) FROM information_schema.INNODB_TRX WHERE trx_mysql_thread_id=%s AND trx_state='LOCK WAIT'",
+                       (connection.connection_id,), conn=owner):
+                    return
+                time.sleep(0.1)
+            raise AssertionError('the operation never waited for the held row')
+
+        locker, impatient = held_stock(2), connect()
+        query('SET SESSION innodb_lock_wait_timeout=1', conn=impatient)
+        before, logged = snapshot(), rejections()
+        try:
+            reject('T-38 an order whose second line cannot get its stock row in time is stopped',
+                   lambda: order(customer, 'lock-timeout', [{'product_id': 1, 'quantity': 1}, {'product_id': 2, 'quantity': 1}], conn=impatient), (1205,))
+        finally:
+            locker.rollback()
+            locker.close()
+            impatient.close()
+        check('T-38 the timed-out order left nothing behind, and the attempt is logged',
+              snapshot() == before and rejections() == logged + 1 and last_rejection() == ('sp_place_order', CUSTOMER, 'mysql:1205'))
+
+        # A retry that arrives while the first attempt is still running waits for it, then returns its result.
+        lines = [{'product_id': 2, 'quantity': 1}]
+        start = one('SELECT AvailableQuantity FROM Inventory WHERE ProductID=2')
+        locker, first_connection, retry_connection = held_stock(2), connect(), connect()
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                first = pool.submit(order, customer, 'in-flight', lines, conn=first_connection)
+                wait_for_lock(first_connection)
+                retry = pool.submit(order, customer, 'in-flight', lines, conn=retry_connection)
+                wait_for_lock(retry_connection)
+                locker.rollback()
+                first, retry = first.result(timeout=30), retry.result(timeout=30)
+        finally:
+            locker.close()
+            first_connection.close()
+            retry_connection.close()
+        check('T-43 a retry sent while the first attempt is still running returns the same order, never a second one',
+              first['Replayed'] == 0 and retry['OrderID'] == first['OrderID'] and retry['Replayed'] == 1
+              and one("SELECT COUNT(*) FROM OrderHeader WHERE SubmissionReference='in-flight'") == 1
+              and one('SELECT AvailableQuantity FROM Inventory WHERE ProductID=2') == start - 1)
+
         # Terminating a session must roll back its business and history writes together.
         victim = connect(owner=True)
         before = snapshot()
@@ -350,6 +433,16 @@ def main():
                lambda: query('DELETE FROM OrderHeaderHistory WHERE OrderID=1', conn=owner), message='forbidden:history_is_append_only')
 
         # Accounts, deactivation and sign-out.
+        roles = ('ADMINISTRATOR', 'STAFF', 'CUSTOMER')
+        created = [call('sp_create_account', admin, 'new-' + role.lower(), 'New ' + role.title(), 'new-' + role.lower() + '@example.invalid',
+                        'not-a-real-hash', role, 'New Customer' if role == 'CUSTOMER' else None)[0]['AccountID'] for role in roles]
+        marks = ','.join(['%s'] * len(created))
+        check('T-06 the administrator creates one account for each role, and only the customer account gets a customer profile',
+              query('SELECT RoleCode FROM UserAccount WHERE AccountID IN (%s) ORDER BY AccountID' % marks, created) == [(r,) for r in roles]
+              and [one('SELECT COUNT(*) FROM Customer WHERE CustomerID=%s', (a,)) for a in created] == [0, 0, 1])
+        check('T-06 each new account and the customer profile are recorded in history',
+              one('SELECT COUNT(*) FROM UserAccountHistory WHERE AccountID IN (%s)' % marks, created) == 3
+              and one('SELECT COUNT(*) FROM CustomerHistory WHERE CustomerID=%s', (created[2],)) == 1)
         staff2_page = login(STAFF2)
         call('sp_update_account', admin, STAFF2, 'Second Staff', 'staff2@example.invalid', '0', None)
         reject('T-08 inactive staff cannot mutate', lambda: call('sp_adjust_stock', staff2, 1, '1', 'Inactive', 'inactive'), message='unauthenticated')

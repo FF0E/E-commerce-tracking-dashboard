@@ -7,6 +7,7 @@ a browser request does. Only metadata rows are changed directly, with the build 
 maintainer changes them.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import getpass
 import os
@@ -15,6 +16,7 @@ import re
 import secrets
 import sys
 import tempfile
+import time
 
 import mysql.connector
 
@@ -167,6 +169,22 @@ def main():
         status, _ = customer.post('/api/products', dict(product, product_code=code + 'X'))
         check('T-51 a customer cannot reach a staff procedure through its endpoint', status == 403)
 
+        # RQ-02 on the Low stock screen: threshold 3, stock 3, 2 and 4, and an inactive product with stock 2.
+        # The codes sort the other way round from the quantities, so a list sorted by code would fail.
+        prefix = 'T40-' + secrets.token_hex(2).upper()
+        for suffix, units, active in (('A', 3, True), ('B', 2, True), ('C', 4, True), ('D', 2, False)):
+            fields = dict(product, product_code=prefix + suffix, product_name='Low stock fixture ' + suffix, low_stock_threshold='3')
+            new_id = staff.post('/api/products', fields)[1]['result']['ProductID']
+            staff.post('/api/products/%d/stock-adjustments' % new_id,
+                       {'quantity_change': str(units), 'reason': 'Low stock fixture', 'adjustment_reference': prefix + suffix})
+            if not active:
+                edit = {k: fields[k] for k in ('product_name', 'category', 'unit_price', 'unit_cost', 'low_stock_threshold')}
+                staff.post('/api/products/%d' % new_id, dict(edit, is_active='0'))
+        status, data = staff.get('/api/grids/products/rows', low_stock='1', limit='200')
+        listed = [(r['available'], r['code']) for r in data['rows']] if status == 200 else []
+        check('T-40 the low-stock list holds only active products at or below the threshold, fewest units first, then by code',
+              [c for _, c in listed if c.startswith(prefix)] == [prefix + 'B', prefix + 'A'] and listed == sorted(listed))
+
         # --- Customer: an order, through the endpoint the shop page uses ------------------------------
         delivery = {'recipient_name': 'App Test', 'street_address': '1 Test Street', 'city': 'Newark', 'country': 'US',
                     'region': 'NJ', 'postal_code': '07102'}
@@ -192,6 +210,38 @@ def main():
         check('T-51 a customer places an order through the API', status == 201 and data['result']['OrderValue'] == '48.00')
         other_status, other = place(customer2)
         other_order = other['result']['OrderID']
+
+        # --- A lost response: the connection breaks while the order is still running -----------------
+        # The order waits for a stock row the build account holds; the test then ends the application's
+        # database connection, so nobody can tell whether the order was saved.
+        lost_reference = 'app-lost-' + secrets.token_hex(4)
+        lost_order = {'submission_reference': lost_reference, 'delivery': delivery, 'lines': [{'product_id': product_id, 'quantity': 1}]}
+        locker = mysql.connector.connect(**settings.connection_settings(env.get('DB_ADMIN_USER', 'root'), admin_password))
+        locker.start_transaction()
+        held = locker.cursor()
+        held.execute('SELECT AvailableQuantity FROM Inventory WHERE ProductID=%s FOR UPDATE', (product_id,))
+        held.fetchall()
+        waiting = None
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pending = pool.submit(customer.post, '/api/orders', lost_order)
+                for _ in range(100):
+                    found = sql("SELECT t.trx_mysql_thread_id FROM information_schema.INNODB_TRX t JOIN performance_schema.processlist p "
+                                "ON p.ID=t.trx_mysql_thread_id WHERE t.trx_state='LOCK WAIT' AND p.USER=%s", (db + '_app',))
+                    if found:
+                        waiting = found[0][0]
+                        sql('KILL CONNECTION %d' % waiting)
+                        break
+                    time.sleep(0.1)
+                lost_status, lost = pending.result(timeout=60)
+        finally:
+            locker.rollback()
+            locker.close()
+        check('T-43 a connection lost during an order answers unconfirmed, with what to do next',
+              waiting is not None and lost_status == 503 and (lost or {}).get('code') == 'unconfirmed' and (lost or {}).get('class') == 'RETRYABLE')
+        retry_status, retried = customer.post('/api/orders', lost_order)
+        check('T-43 the retry with the same reference creates exactly one order',
+              retry_status == 201 and one('SELECT COUNT(*) FROM OrderHeader WHERE SubmissionReference=%s', (lost_reference,)) == 1)
 
         # --- What a customer may see ----------------------------------------------------------------
         status, data = customer.get('/api/orders/%d' % order_id)

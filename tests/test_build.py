@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check failed builds against a local release tag and an existing disposable database."""
+"""Check a local release tag's build: what the disposable database built from it records, and builds that must fail."""
 import argparse
 import getpass
 import os
@@ -31,6 +31,18 @@ def main():
     if not a.disposable_db.replace('_','').isalnum(): raise ValueError('Invalid database name')
     builder=Path(__file__).resolve().parents[1]/'build/build_database.py'
     passed=0
+    # T-47: the database under test was built from the requested tag. It records the tag and its commit, and every
+    # manifest script, the validation scripts among them, ran once, in manifest order, and succeeded.
+    def source(*args): return subprocess.run(['git','-C',str(Path(a.source).resolve()),*args],text=True,capture_output=True,check=True).stdout
+    commit=source('rev-parse','refs/tags/'+a.tag+'^{commit}').strip()
+    if scalar(f'SELECT COUNT(*) FROM `{a.disposable_db}`.SchemaVersion WHERE VersionTag=%s AND CommitSHA=%s',(a.tag,commit))!=1:
+        raise AssertionError('T-47 the database does not record the tag and its commit')
+    passed+=1;print('PASS T-47 the database records the release tag and its commit')
+    manifest=[l.split()[0] for l in source('show','refs/tags/'+a.tag+':database/manifest.txt').splitlines() if l.strip() and not l.lstrip().startswith('#')]
+    c=cn.cursor();c.execute(f'SELECT ScriptPath,Outcome FROM `{a.disposable_db}`.BuildLog ORDER BY BuildID');log=c.fetchall();c.close()
+    if [p for p,_ in log]!=manifest or any(o!='SUCCEEDED' for _,o in log):
+        raise AssertionError('T-47 the build log does not match the manifest')
+    passed+=1;print('PASS T-47 every manifest script ran once, in order, and succeeded')
     with tempfile.TemporaryDirectory(prefix='build-check-') as temp:
         repo=Path(temp)/'repo'
         def git(*args):
