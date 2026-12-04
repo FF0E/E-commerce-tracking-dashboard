@@ -1,10 +1,10 @@
-Verification of release tag v2.0.0 (commit 57cab767e00207d18ed917e4ea128bc3239c2b1c), 2026-12-02 21:36 UTC
+Verification of release tag v2.0.0 (commit b56429daa8a23f1c6585ad738f4c4bf910699bd4), 2026-12-04 21:56 UTC
 Python 3.13.18, DuckDB 2.0.1
 
 == bash build/build_database.sh annberjin E-commerce-tracking-dashboard v2.0.0 verify_v200 --source . ==
 START tag=v2.0.0 database=verify_v200
 MySQL server=8.4.13; client=mysql  Ver 8.4.13 for Linux on x86_64 (MySQL Community Server - GPL)
-Verified tag=v2.0.0 commit=57cab767e00207d18ed917e4ea128bc3239c2b1c
+Verified tag=v2.0.0 commit=b56429daa8a23f1c6585ad738f4c4bf910699bd4
 START database/00_create_database.sql
 PASS database/00_create_database.sql
 START database/01_schema/010_reference_tables.sql
@@ -33,20 +33,20 @@ PASS database/03_security/010_grants.sql
 START database/04_seed/010_reference_data.sql
 PASS database/04_seed/010_reference_data.sql
 START database/04_seed/020_sample_data.sql
-1	2026-12-03 05:36:42.059797
+1	2026-12-05 05:57:03.821837
 2	NULL
 3	NULL
 4	NULL
 5	NULL
-2	2026-12-03 05:36:42.074832
+2	2026-12-05 05:57:03.833773
 1	NULL
 2	NULL
 3	NULL
 0	20	0	1	NULL
 0	20	0	2	NULL
 0	3	0	3	warning:low_stock
-3	2026-12-03 05:36:42.092616
-4	2026-12-03 05:36:42.094142
+3	2026-12-05 05:57:03.850623
+4	2026-12-05 05:57:03.851856
 1	55.00	PENDING	0	NULL
 1	PENDING	READY_TO_SHIP	MARK_READY	NULL
 1	READY_TO_SHIP	SHIPPED	DISPATCH	NULL
@@ -69,16 +69,16 @@ START database/05_validation/030_smoke_tests.sql
 2	SHIPPED	40.00
 3	PLOW	Cable	ELECTRONICS	3	3
 2026-12	2	95.00	43.50
-2026-12-02 21:36:42.100025	OrderHeader	1	StatusCode	NULL	PENDING	4	BUILD
-2026-12-02 21:36:42.108257	OrderHeader	1	StatusCode	PENDING	READY_TO_SHIP	2	BUILD
-2026-12-02 21:36:42.116413	Shipment	1	Carrier	NULL	UPS	2	BUILD
-2026-12-02 21:36:42.116413	Shipment	1	TrackingNumber	NULL	DEMO-001	2	BUILD
-2026-12-02 21:36:42.116413	OrderHeader	1	StatusCode	READY_TO_SHIP	SHIPPED	2	BUILD
+2026-12-04 21:57:03.856293	OrderHeader	1	StatusCode	NULL	PENDING	4	BUILD
+2026-12-04 21:57:03.862373	OrderHeader	1	StatusCode	PENDING	READY_TO_SHIP	2	BUILD
+2026-12-04 21:57:03.866900	Shipment	1	Carrier	NULL	UPS	2	BUILD
+2026-12-04 21:57:03.866900	Shipment	1	TrackingNumber	NULL	DEMO-001	2	BUILD
+2026-12-04 21:57:03.866900	OrderHeader	1	StatusCode	READY_TO_SHIP	SHIPPED	2	BUILD
 1	SIMPLE	OrderHeader	NULL	ref	uq_orderheader_submissionreference,ix_order_customer_time	ix_order_customer_time	4	const	1	100.00	Backward index scan
 Smoke tests passed
 PASS database/05_validation/030_smoke_tests.sql
 BUILD SUCCEEDED; application database user=verify_v200_app; role=verify_v200_app_runtime; warehouse user=verify_v200_etl
-Log file: /tmp/work/buildruns/20261202T213627Z-2f43b794/build.log
+Log file: /tmp/work/buildruns/20261204T215651Z-fcfc1524/build.log
 
 == python3 tests/test_database.py --disposable-db verify_v200 ==
 PASS Fresh seed: five accounts, two shipped orders, $95
@@ -171,11 +171,13 @@ PASS T-08 deactivation ends an already open page
 PASS Activation history uses the normalized boolean
 PASS T-64 session info returns the signed-in person
 PASS T-64 a signed-out token cannot be used again
+PASS T-94 one generator run adds the new column to the history table, its triggers and the audit views; a second run finds nothing to do
+PASS T-94 the recorded history survives the upgrade, and the next change records the new column
 PASS T-65 every live row matches its open history version
 PASS T-65 the LAG grid and the pointer grid agree
 PASS Final required-child and shipment consistency
 PASS Final stock reconciliation: adjustments minus units on orders that were not cancelled
-94 checks passed on MySQL 8.4.13 at 2026-12-02 21:36 UTC
+96 checks passed on MySQL 8.4.13 at 2026-12-04 21:57 UTC
 (exit status 0)
 
 == python3 tests/test_app.py --disposable-db verify_v200 ==
@@ -196,6 +198,7 @@ PASS T-51 a customer cannot reach a staff procedure through its endpoint
 PASS T-40 the low-stock list holds only active products at or below the threshold, fewest units first, then by code
 PASS T-46 a write without the CSRF token is refused before it reaches the database
 PASS T-56 the state must come from REGION_{country}, checked in the application too
+PASS T-56 a country added with one INSERT, with no state list, takes orders without a state, as the database allows
 PASS T-74 a database rejection comes back with the catalog class, status and message
 PASS T-74 the reference on the error matches the RejectedOperation row
 PASS T-51 a customer places an order through the API
@@ -232,6 +235,7 @@ PASS T-68 a malformed page cursor is refused
 PASS T-69 the row count matches SQL and is then served from the short cache
 PASS T-46 SQL-like and wildcard filter text is matched literally
 PASS T-46 a non-numeric number filter and a filter outside the whitelist are refused
+PASS T-46 a page size, page number or number filter that is not plain digits is refused, not a server error
 PASS T-70 the numbered audit pages stop at the depth cap
 PASS T-78 the dashboard counts match SQL for the day
 PASS T-78 a malformed dashboard date is refused
@@ -247,14 +251,14 @@ PASS T-08 a signed-out cookie cannot be replayed
 PASS T-75 pages send a strict content security policy and framing protection
 PASS T-75 API responses are never cached
 PASS T-75 the session cookie is HttpOnly and SameSite
-68 application checks passed against verify_v200 at 2026-12-02 21:36 UTC
+70 application checks passed against verify_v200 at 2026-12-04 21:57 UTC
 (exit status 0)
 
 == python3 tests/test_warehouse.py --disposable-db verify_v200 ==
 PASS T-81 the first sweep extracts every history row up to its fixed upper bound
 PASS T-81 the core holds one current row per order, line and shipment
 PASS T-81 shipped orders and revenue reconcile with the same ODS snapshot
-PASS T-81 every order state maps to a sales region
+PASS T-81 every US order state maps to a sales region
 PASS T-90 each extract is landed as a CSV file before it is loaded
 PASS T-82 a sweep with nothing new leaves the core and the dimensions unchanged
 PASS T-82 the watermark is the fixed upper bound of the last successful sweep
@@ -273,7 +277,7 @@ PASS T-87 every report query runs against the read-only reporting database
 PASS T-87 DuckDB stores each fact column compressed (columnar storage)
 PASS T-88 the warehouse account cannot read accounts or sessions, change data, or run procedures
 PASS T-89 the Power BI pull prints every report with its data-as-of time and saves the evidence file
-22 warehouse checks passed against verify_v200 at 2026-12-02 21:36 UTC
+22 warehouse checks passed against verify_v200 at 2026-12-04 21:57 UTC
 (exit status 0)
 
 == python3 tests/test_build.py --source . --tag v2.0.0 --disposable-db verify_v200 ==
@@ -289,8 +293,8 @@ PASS T-48 traversal manifest
 PASS T-48 missing script
 PASS T-48 broken generator stops the build before any change
 PASS T-48 SQL failure stops build with diagnostic
-Partial failed build retained for inspection: bt_419cd8d42707
+Partial failed build retained for inspection: bt_0e3551b554eb
 PASS T-48 initial setup failure logged
-Partial failed build retained for inspection: bt_22f8308574e7
+Partial failed build retained for inspection: bt_b5e4cbe1ee9e
 13 build safety checks passed
 (exit status 0)
