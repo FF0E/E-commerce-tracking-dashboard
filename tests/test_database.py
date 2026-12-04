@@ -11,7 +11,10 @@ from decimal import Decimal
 import getpass
 import json
 import os
+from pathlib import Path
 import secrets
+import subprocess
+import sys
 from threading import Barrier
 import time
 import uuid
@@ -453,6 +456,24 @@ def main():
         check('T-64 session info returns the signed-in person', call_raw('sp_session_info', customer)[0]['LoginName'] == 'customer')
         call_raw('sp_close_session', customer2)
         reject('T-64 a signed-out token cannot be used again', lambda: order(customer2, 'after-sign-out', [{'product_id': 1, 'quantity': 1}]), message='unauthenticated')
+
+        # An upgrade in place: a column added to an audited table reaches its history table, triggers and audit views
+        # through the history table generator, and the history already recorded is kept.
+        generator = [sys.executable, str(Path(__file__).resolve().parents[1] / 'database/01_schema/060_history_tables.py'), '--database', db]
+        environment = dict(os.environ, DB_ADMIN_PASSWORD=admin_password)
+        versions = one('SELECT COUNT(*) FROM ProductHistory')
+        query('ALTER TABLE Product ADD COLUMN WeightGrams INT UNSIGNED NULL', conn=owner)
+        applied = subprocess.run(generator + ['--apply'], env=environment, capture_output=True, text=True)
+        again = subprocess.run(generator, env=environment, capture_output=True, text=True)
+        check('T-94 one generator run adds the new column to the history table, its triggers and the audit views; a second run finds nothing to do',
+              applied.returncode == 0 and 'already up to date' in again.stdout
+              and one("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=%s AND TABLE_NAME='ProductHistory' "
+                      "AND COLUMN_NAME='WeightGrams'", (db,)) == 1)
+        query("SET @audit_source='MANUAL', @audit_reason='Weight recorded after the upgrade'", conn=owner)
+        query('UPDATE Product SET WeightGrams=850 WHERE ProductID=1', conn=owner)
+        check('T-94 the recorded history survives the upgrade, and the next change records the new column',
+              one('SELECT COUNT(*) FROM ProductHistory') == versions + 1
+              and one("SELECT NewValue FROM v_audit_grid WHERE RootEntity='Product' AND RootID=1 AND Attribute='WeightGrams'") == '850')
 
         # History integrity across every audited table, using the catalog like the build does.
         problems = []

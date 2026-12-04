@@ -199,6 +199,11 @@ def main():
               status == 400 and data['code'] == 'invalid:csrf' and one('SELECT COUNT(*) FROM OrderHeader') == orders_before)
         status, data = place(customer, region='ZZ')
         check('T-56 the state must come from REGION_{country}, checked in the application too', status == 400 and 'region' in data['fields'])
+        sql("INSERT INTO IndicatorValue (IndicatorName, IndicatorValue, Description, DisplayOrder) VALUES ('COUNTRY', 'CA', 'Canada', 20)")
+        status, data = customer.post('/api/orders', {'submission_reference': 'app-' + secrets.token_hex(6), 'delivery': dict(delivery, country='CA', region=''),
+                                                     'lines': [{'product_id': product_id, 'quantity': 1}]})
+        check('T-56 a country added with one INSERT, with no state list, takes orders without a state, as the database allows',
+              status == 201 and one('SELECT Country FROM OrderHeader WHERE OrderID=%s', (data['result']['OrderID'],)) == 'CA')
         status, data = place(customer, quantity=50)
         check('T-74 a database rejection comes back with the catalog class, status and message',
               status == 409 and data['code'] == 'conflict:insufficient_stock' and data['class'] == 'REJECTED'
@@ -375,6 +380,9 @@ def main():
         status, _ = staff.get('/api/grids/orders/rows', order_id='1 OR 1=1')
         status2, _ = staff.get('/api/grids/orders/rows', StatusCode='SHIPPED')
         check('T-46 a non-numeric number filter and a filter outside the whitelist are refused', status == status2 == 400)
+        answers = [staff.get('/api/grids/orders/rows', limit='abc')[0], admin.get('/api/grids/audit/rows', page='x')[0],
+                   staff.get('/api/grids/orders/rows', order_id='²')[0]]
+        check('T-46 a page size, page number or number filter that is not plain digits is refused, not a server error', answers == [400, 400, 400])
         status, data = admin.get('/api/grids/audit/rows', page=100000)
         check('T-70 the numbered audit pages stop at the depth cap', status == 200 and data['page'] == 200)
 

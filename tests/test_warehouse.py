@@ -130,7 +130,7 @@ def main():
         check('T-81 the core holds one current row per order, line and shipment',
               [warehouse('SELECT COUNT(*) FROM %s' % t)[0][0] for t in ('core_order', 'core_order_line', 'core_shipment')] == live)
         check('T-81 shipped orders and revenue reconcile with the same ODS snapshot', first['reconciliation'] == 'MATCH')
-        check('T-81 every order state maps to a sales region', first['orders_without_region'] == 0)
+        check('T-81 every US order state maps to a sales region', first['orders_without_region'] == 0)
         landing = Path(first['landing'])
         with open(landing / 'OrderHeader.csv', newline='') as handle:
             rows = list(csv.reader(handle))
