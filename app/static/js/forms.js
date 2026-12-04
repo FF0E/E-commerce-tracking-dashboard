@@ -15,8 +15,13 @@ export async function metaForm(container, code, { values = {}, submitLabel = 'Sa
     const select = controls[field.name];
     const domain = field.lookup.replace(PLACEHOLDER, (_, other) => controls[other]?.value || values[other] || '');
     const keep = select.value || values[field.name] || '';
-    select.replaceChildren(el('option', { value: '', text: field.required ? 'Choose…' : '(none)' }));
-    for (const v of await lookup(domain)) select.append(el('option', { value: v.code, text: v.description }));
+    const options = await lookup(domain);
+    // A list that depends on another field (a country's states) need not exist for every choice of it;
+    // without one the field is optional, as the server and the database treat it.
+    const required = field.required && (options.length > 0 || !field.lookup.includes('{'));
+    rows[field.name].querySelector('.req')?.toggleAttribute('hidden', !required);
+    select.replaceChildren(el('option', { value: '', text: required ? 'Choose…' : '(none)' }));
+    for (const v of options) select.append(el('option', { value: v.code, text: v.description }));
     select.value = keep;
   }
 

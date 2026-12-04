@@ -199,7 +199,9 @@ def _extract_and_merge(config, dw, sweep_id):
         "JOIN core_order o ON o.OrderID=s.OrderID AND o.StatusCode='SHIPPED' JOIN core_order_line l ON l.OrderID=s.OrderID").fetchone()
     reconciliation = ('MATCH' if (dw_orders, dw_revenue) == (ods_orders, ods_revenue) else
                       'DIFFERENCE: ODS %s orders / %s, warehouse %s orders / %s' % (ods_orders, ods_revenue, dw_orders, dw_revenue))
-    unmapped = dw.execute('SELECT COUNT(*) FROM core_order o LEFT JOIN ref_region r ON r.StateCode=o.Region WHERE r.StateCode IS NULL').fetchone()[0]
+    # The region reference covers US states; an order from another country has no sales region and reports as Unassigned.
+    unmapped = dw.execute("SELECT COUNT(*) FROM core_order o LEFT JOIN ref_region r ON r.StateCode=o.Region "
+                          "WHERE o.Country='US' AND r.StateCode IS NULL").fetchone()[0]
     dw.execute('UPDATE etl_sweep_log SET FinishedAt=?, Status=?, WindowTo=?, RowsExtracted=?, Reconciliation=? WHERE SweepID=?',
                (dt.datetime.now(dt.timezone.utc).replace(tzinfo=None), 'SUCCEEDED', upper, sum(extracted.values()), reconciliation, sweep_id))
     dw.execute('COMMIT')
@@ -296,11 +298,11 @@ def publish(dw, config, sweep_id, data_as_of):
             WHERE o.StatusCode = 'SHIPPED'""")
         dw.execute("""
             CREATE OR REPLACE TABLE rpt.agg_sales_quarter_region AS
-            SELECT d.Year, d.Quarter, d.QuarterLabel, r.Region, COUNT(DISTINCT f.OrderID) AS Orders, SUM(f.Quantity) AS Units,
-                   SUM(f.Revenue) AS Revenue, SUM(f.Cost) AS Cost, SUM(f.Profit) AS Profit,
+            SELECT d.Year, d.Quarter, d.QuarterLabel, COALESCE(r.Region, 'Unassigned') AS Region, COUNT(DISTINCT f.OrderID) AS Orders,
+                   SUM(f.Quantity) AS Units, SUM(f.Revenue) AS Revenue, SUM(f.Cost) AS Cost, SUM(f.Profit) AS Profit,
                    ROUND(100 * SUM(f.Profit) / NULLIF(SUM(f.Revenue), 0), 1) AS MarginPct
-            FROM rpt.fact_sales f JOIN rpt.dim_date d ON d.DateKey = f.DateKey JOIN rpt.dim_region r ON r.StateCode = f.StateCode
-            GROUP BY ALL ORDER BY d.Year, d.Quarter, r.Region""")
+            FROM rpt.fact_sales f JOIN rpt.dim_date d ON d.DateKey = f.DateKey LEFT JOIN rpt.dim_region r ON r.StateCode = f.StateCode
+            GROUP BY ALL ORDER BY d.Year, d.Quarter, Region""")
         dw.execute("""
             CREATE OR REPLACE TABLE rpt.agg_sales_quarter_category AS
             SELECT d.Year, d.Quarter, d.QuarterLabel, p.CategoryName, COUNT(DISTINCT f.OrderID) AS Orders, SUM(f.Quantity) AS Units,

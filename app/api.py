@@ -409,8 +409,9 @@ def audit_record():
     entity, record = request.args.get('entity', ''), request.args.get('id', '').strip()
     if not audited_tables(entity) or not record or len(record) > 100:
         return invalid({'id': 'Choose an entity and a record ID.'})
-    events = db().query(AUDIT_RECORD_SQL.format(key='a.RootID=%s' if record.isdigit() else 'a.RootCode=%s'),
-                        (entity, int(record) if record.isdigit() else record))
+    numeric = record.isascii() and record.isdigit()  # isdigit() alone also accepts characters such as '²'
+    events = db().query(AUDIT_RECORD_SQL.format(key='a.RootID=%s' if numeric else 'a.RootCode=%s'),
+                        (entity, int(record) if numeric else record))
     return ok(entity=entity, id=record, events=events)
 
 

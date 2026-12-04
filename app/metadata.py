@@ -37,9 +37,6 @@ class Metadata:
                'WHERE LookupName=%s' + ('' if include_inactive else ' AND IsActive=1') + ' ORDER BY DisplayOrder, Code')
         return self.db.query(sql, (name,))
 
-    def lookup_names(self):
-        return [r['LookupName'] for r in self.db.query('SELECT DISTINCT LookupName FROM v_lookup ORDER BY LookupName')]
-
     # Forms -----------------------------------------------------------------------------------------
 
     def form(self, code):
@@ -78,8 +75,14 @@ class Metadata:
             if when and values.get(when['field'], '') != when['value']:
                 continue
             value = values.get(name, '')
+            codes = None
+            if f['type'] == 'SELECT':
+                codes = {r['code'] for r in self.lookup(PLACEHOLDER.sub(lambda m: values.get(m.group(1), ''), f['lookup']))}
+            # A list that depends on another field, such as REGION_{country}, need not exist for every choice of it.
+            # Without one the field is optional, as sp_place_order treats it (a country without a state list).
+            optional_list = f['type'] == 'SELECT' and not codes and bool(PLACEHOLDER.search(f['lookup']))
             if value == '':
-                if f['required']:
+                if f['required'] and not optional_list:
                     errors[name] = f['label'] + ' is required.'
                 continue
             if f['max_length'] and len(value) > f['max_length']:
@@ -92,10 +95,8 @@ class Metadata:
                 errors[name] = f['label'] + ' must be an e-mail address.'
             elif f['type'] in ('INTEGER', 'MONEY') and not self._in_range(value, f):
                 errors[name] = '%s must be between %s and %s.' % (f['label'], f['min'] or 'any', f['max'] or 'any')
-            elif f['type'] == 'SELECT':
-                domain = PLACEHOLDER.sub(lambda m: values.get(m.group(1), ''), f['lookup'])
-                if value not in {r['code'] for r in self.lookup(domain)}:
-                    errors[name] = 'Choose a value for %s from the list.' % f['label']
+            elif f['type'] == 'SELECT' and not optional_list and value not in codes:
+                errors[name] = 'Choose a value for %s from the list.' % f['label']
             if name not in errors:
                 clean[name] = value
         return clean, errors

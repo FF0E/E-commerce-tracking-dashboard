@@ -83,7 +83,7 @@ class Grid:
                 clauses.append(f.sql + " LIKE %s")
                 params.append(escaped + '%')
             elif f.kind == 'int':
-                if not value.isdigit():
+                if not _whole(value):
                     raise GridError(f.label + ' must be a number.')
                 clauses.append(f.sql + ' = %s')
                 params.append(int(value))
@@ -105,7 +105,7 @@ class Grid:
             elif f.kind == 'record':
                 # Numeric record keys (orders, products, accounts) and code keys (indicators, roles,
                 # forms, workflows) live in separately typed columns, so each filter can use an index.
-                if value.isdigit():
+                if _whole(value):
                     clauses.append('a.RootID = %s')
                     params.append(int(value))
                 else:
@@ -121,7 +121,7 @@ class Grid:
 
     def page_sql(self, user, args):
         """The statement and parameters of one page, as page() runs it (the Control page shows its plan)."""
-        limit = min(max(int(args.get('limit') or self.page_size), 1), 200)
+        limit = _bounded(args.get('limit'), self.page_size, 200, 'Page size')
         clauses, params = self._where(user, args)
         sort = self.sort_for(args)
         order = ', '.join('%s %s' % (sql, direction) for sql, direction, _ in sort)
@@ -135,7 +135,7 @@ class Grid:
             where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
             # Ask for one extra row: if it exists, there is another page. No count needed to know that.
             return 'SELECT %s FROM %s%s ORDER BY %s LIMIT %d' % (self._select(user), self.source, where, order, limit + 1), params, limit
-        page = min(max(int(args.get('page') or 1), 1), 200)
+        page = _bounded(args.get('page'), 1, 200, 'Page number')
         where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
         return ('SELECT %s FROM %s%s ORDER BY %s LIMIT %d OFFSET %d' % (
             self._select(user), self.source, where, order, limit + 1, (page - 1) * limit), params, limit)
@@ -153,7 +153,7 @@ class Grid:
                 next_cursor = json.dumps([_jsonable(rows[-1][key]) for _, _, key in self.sort_for(args)])
             return {'rows': [_row(r) for r in rows], 'next': next_cursor, 'has_more': has_more,
                     'elapsed_ms': round(elapsed * 1000, 1)}
-        return {'rows': [_row(r) for r in rows], 'page': min(max(int(args.get('page') or 1), 1), 200), 'has_more': has_more,
+        return {'rows': [_row(r) for r in rows], 'page': _bounded(args.get('page'), 1, 200, 'Page number'), 'has_more': has_more,
                 'elapsed_ms': round(elapsed * 1000, 1)}
 
     def count(self, db, user, args, cap=None):
@@ -205,6 +205,20 @@ def _row(row):
     return {k: _jsonable(v) for k, v in row.items()}
 
 
+def _whole(text):
+    """Plain digits only: isdigit() alone also accepts characters such as '²', which int() then refuses."""
+    return text.isascii() and text.isdigit()
+
+
+def _bounded(text, default, highest, label):
+    """A page size or page number from the request, kept between 1 and highest."""
+    if not text:
+        return default
+    if not _whole(text):
+        raise GridError(label + ' must be a whole number.')
+    return min(max(int(text), 1), highest)
+
+
 class CountCache:
     """Counts are slower than pages and change slowly, so each filter's count is kept for 30 seconds."""
     def __init__(self, ttl=30):
@@ -252,7 +266,7 @@ GRIDS = {
          Filter('cancelled_to', 'Cancelled to', 'h.CancelledAt', 'date_to', staff_only=True),
          Filter('region', 'State', 'h.Region', 'select', 'REGION_US'),
          # NO_SEMIJOIN keeps the EXISTS as a check per order, so MySQL walks ix_order_time newest first and stops
-         # when the page is full (2.5 ms). As a semijoin it collected and sorted every matching order first (245 ms).
+         # when the page is full (2.3 ms). As a semijoin it collected and sorted every matching order first (177 ms).
          Filter('category', 'Category', 'EXISTS (SELECT /*+ NO_SEMIJOIN() */ 1 FROM OrderLine cl JOIN Product cp '
                 'ON cp.ProductID=cl.ProductID WHERE cl.OrderID=h.OrderID AND cp.CategoryCode=%s)', 'select', 'PRODUCT_CATEGORY'),
          Filter('carrier', 'Carrier', 'sh.Carrier', 'select', 'CARRIER', staff_only=True),
