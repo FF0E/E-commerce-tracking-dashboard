@@ -30,9 +30,9 @@ A working dashboard is planned for the final project. We consider performance to
 
 First, the system locks the customer account, then processes products by ProductID. It locks each product row before inventory. The second checkout receives a "conflict:insufficient_stock" error and rolls back completely. Dispatch and cancellation lock the order row, so only one succeeds, while the other receives a "conflict:status" error.
 
-Further questions:
-
 **Final project:** Unchanged. The performance study also ran eight connections buying the last 200 units of one product: exactly 200 orders succeeded and the stock ended at zero.
+
+Further questions:
 
 6. Why is shipment the system's only trigger? If a Shipment row is inserted for an order that is not READY_TO_SHIP, the trigger SIGNALs — trace the transaction: does the Shipment insert survive? Is that the behavior the TDD specifies?
 
@@ -68,7 +68,7 @@ The dashboard shows the current product name and the original accepted price. Al
 
 We would rebuild from a new tag and migrate the data. For smaller production fixes, a versioned migration would be preferable. Currently, our repository supports clean builds, but it does not include production migration scripts.
 
-**Final project:** Still a rebuild from a new tag. Each build now records its tag and commit in `SchemaVersion`, every procedure carries the release tag in its comment, and the history table generator only applies differences, so it can be rerun on an existing database. A general migration script is still not included.
+**Final project:** Still a rebuild from a new tag. Each build now records its tag and commit in `SchemaVersion`, every procedure carries the release tag in its comment, and the history table generator only applies differences, so it can be rerun on an existing database: test T-94 and the demo use it to add a column to a populated database, and the recorded history survives. A general migration script is still not included.
 
 12. Error taxonomy: your messages are prefixed invalid: / forbidden / not_found: / conflict:. Which of these are warnings a caller may retry, which are critical, and where is that mapping written down for the calling application?
 

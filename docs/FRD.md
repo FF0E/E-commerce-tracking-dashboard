@@ -7,8 +7,8 @@
 | Project title | E-commerce Order Tracking Dashboard |
 | Prepared by | Bernardo Xie He & Henry Zhou |
 | Course | 01:198:437:01 |
-| Date | November 27, 2026 |
-| Version | 1.9 |
+| Date | December 4, 2026 |
+| Version | 1.10 |
 | Repository | https://github.com/annberjin/E-commerce-tracking-dashboard |
 
 ## 2. Business Problem and Project Purpose
@@ -96,9 +96,9 @@ The system will enforce stock availability, permitted status changes, and role-b
 | FR-19 | Following an unexpected database shutdown or power outage, the system will preserve committed business transactions and audit records, and eliminate the effects of incomplete transactions under Section 9.3. | System |
 | FR-20 | The system shall accurately report database unavailability and unconfirmed transaction results. After reconnection, authorized users shall be able to view saved results and retry without creating duplicate orders, stock, or shipments. | All roles |
 | FR-21 | An authorized maintainer shall be able to create a consistent backup of the schema, business data, and audit history, store a protected copy separately, and verify restoration into an empty database under Section 9.3. | Authorized maintainer |
-| FR-22 | The system will show the daily operational metrics for a chosen UTC day (orders placed, shipped, and cancelled with their value, profit, and units; open orders by status; low-stock products), each compared with the same day a week earlier (RQ-05). | Staff, Administrator |
-| FR-23 | Each dashboard figure will open a grid of the records behind it. Grids load one page at a time as the user scrolls, never the whole table, and show the total from a separate request. Customers only receive their own rows. | All roles |
-| FR-24 | Forms, their fields and validation rules, and the coded lists that fill them will come from metadata tables (`FormField`, `IndicatorValue`). The same rules apply in the browser, the backend, and the database, and a new coded value is a single INSERT. | System |
+| FR-22 | The system will show the daily operational metrics for a chosen UTC day (RQ-05): orders placed with their value and average value, orders shipped with their revenue and profit, and orders cancelled, with the counts, the placed value, and the average value compared with the same day a week earlier; and open orders by status and low-stock products as they are now. | Staff, Administrator |
+| FR-23 | Each dashboard tile and bar will open a grid of the records behind it; the 30-day trend chart chooses the day shown. Grids load one page at a time as the user scrolls, never the whole table, and show the total from a separate request. Customers only receive their own rows. | All roles |
+| FR-24 | Forms, their fields and validation rules, and the coded lists that fill them will come from metadata tables (`FormField`, `IndicatorValue`). The browser and the backend apply the `FormField` rules, the procedures enforce the same rules in the database (the workflow procedure reads them from `FormField`), and a new coded value is a single INSERT. | System |
 | FR-25 | The order actions offered to each role at each status, and the form each action needs, will come from the workflow metadata (`WorkflowTransition`). Any other status change is rejected. | System |
 | FR-26 | A separate columnar warehouse will be loaded from the operational history tables in intraday sweeps. Each sweep reads only the changes since the last successful sweep, in one consistent snapshot, merges them so a repeated sweep changes nothing, and reconciles shipped orders and revenue with the operational database. | System, Administrator |
 | FR-27 | Each sweep will publish a reporting database (a star schema with quarterly and monthly aggregates) that Power BI would import, stamped with the time its data is as of. The Power BI pull is simulated with the report queries in RQ-06. | Administrator |
@@ -279,7 +279,7 @@ Reports shall enforce role and ownership restrictions, display USD amounts to tw
 | RQ-02 | Low-Stock Report; Staff/Administrator. | Include active product code/name, available quantity, and threshold. Include stock at or below the threshold. Sort by quantity in ascending order, then by code in ascending order. |
 | RQ-03 | Monthly Sales Summary; Administrator. | For the selected UTC dispatch date range, group by year/month. Show the distinct order count and the total value of shipped merchandise. Sort by month in ascending order. Exclude unshipped and canceled orders, counting each order and its value only once. If there are no matches, there will be no monthly rows, and the overall count and value will be zero. |
 | RQ-04 | Audit History Report; Administrator. | The affected record, the optional actor, and the optional UTC date range can all be used as filters. For an order, include related stock and shipment events. Show the event type, actor, time, context, and reason, if applicable, as well as the previous and new values. Sort by time, then by audit identifier in ascending order. The record can also be shown as it was at a chosen time. |
-| RQ-05 | Daily Dashboard; Staff/Administrator. | For a chosen UTC day: orders placed, shipped, and cancelled against the same day a week earlier; open orders by status; low-stock count; a 30-day trend; and the day's orders by status, category, and state. Each figure links to the matching grid. |
+| RQ-05 | Daily Dashboard; Staff/Administrator. | For a chosen UTC day: orders placed, shipped, and cancelled against the same day a week earlier; open orders by status; low-stock count; a 30-day trend; and the day's orders by status, category, and state. Each tile and bar links to the matching grid; the trend chart chooses the day. |
 | RQ-06 | Warehouse Reports (the Power BI pull); Administrator. | From the reporting database: quarterly revenue, cost, profit, and margin by region; quarterly revenue and profit by category; monthly revenue and profit; and the 10 most profitable products of the latest complete quarter, each with the time its data is as of. |
 
 ## 11. Assumptions and Constraints
@@ -343,5 +343,6 @@ If a requirement changes, all linked rules, workflows, data, permissions, report
 | 1.7 | October 19, 2026 | Midterm submission. |
 | 1.8 | November 26, 2026 | Final project additions: dashboard and drill-down grids (FR-22, FR-23, RQ-05), metadata-driven forms and workflow (FR-24, FR-25), per-table history tables in place of AuditLog (FR-14, FR-15, Section 7), warehouse and reporting database (FR-26, FR-27, UC-04, RQ-06), sample data at volume (FR-28), product cost for profit reporting (BR-05). |
 | 1.9 | November 27, 2026 | Control page with database checks (FR-29, AC-21, Section 4.1). |
+| 1.10 | December 4, 2026 | FR-22, FR-23, FR-24, and RQ-05 now describe the dashboard and the form rules as built. |
 
 The professor's midterm questions, our answers at the time, and what we changed for the final are in [MidtermFeedback.md](MidtermFeedback.md).

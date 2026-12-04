@@ -105,22 +105,25 @@ The simulated Power BI import runs every report query against the reporting data
 python3 -m warehouse.powerbi_pull --database ecommerce_demo --evidence docs/evidence/powerbi-pull.md
 ```
 
-The warehouse files go to `WAREHOUSE_DIR` (by default `warehouse/data/`, which Git ignores) and can be rebuilt at any time by deleting them and sweeping again.
+The warehouse files go to `WAREHOUSE_DIR` (by default `warehouse/data/`, which Git ignores) and can be rebuilt at any time by deleting them and sweeping again. Delete them also before you reuse a database name for a new build, because they still hold the old database's rows.
 
 ## Tests
 
-Run the checks on a fresh disposable build, one suite after another. They add fixtures and retain their history. Use the same connection settings and passwords as above.
+Run the checks on a fresh disposable build, not on the database filled with generated data, one suite after another. They add fixtures and retain their history. Use the same connection settings and passwords as above.
 
 ```bash
-python3 tests/test_database.py --disposable-db ecommerce_demo
-python3 tests/test_app.py --disposable-db ecommerce_demo
-python3 tests/test_warehouse.py --disposable-db ecommerce_demo
-python3 tests/test_build.py --source . --tag v2.0.0 --disposable-db ecommerce_demo
+bash build/build_database.sh annberjin E-commerce-tracking-dashboard v2.0.0 ecommerce_test
+python3 tests/test_database.py --disposable-db ecommerce_test
+python3 tests/test_app.py --disposable-db ecommerce_test
+python3 tests/test_warehouse.py --disposable-db ecommerce_test
+python3 tests/test_build.py --source . --tag v2.0.0 --disposable-db ecommerce_test
 ```
+
+`bash tests/verify_release.sh v2.0.0 <new database name>` does all of this on a fresh build of the tag and saves the output as `docs/evidence/test-results.txt`.
 
 These checks exercise database rules, permissions, retries, atomic rollback, concurrency, safe build failures, the web application's sign-in, ownership filters, CSRF protection, metadata-driven forms and workflow, the audit trail, and the warehouse sweep and reports. Build tests use temporary Git fixtures and retain deliberately incomplete databases for inspection. Server crash recovery and backup restoration need control of the MySQL server, so they run on their own, against a disposable build: `tests/test_crash_recovery.py --disposable-db <db> --kill "<command that kills mysqld>" --start "<command that starts it>"` and `tests/test_backup_restore.py --disposable-db <db> --target-host <empty MySQL server>`.
 
-Verified on MySQL 8.4.13 and Python 3.13: 94 database checks, 68 application checks, 22 warehouse checks, and 13 build safety checks passed. Actual output is in `docs/evidence/test-results.txt`; part one's output is in `docs/evidence/database-verification.txt`.
+Verified on MySQL 8.4.13 and Python 3.13: 96 database checks, 70 application checks, 22 warehouse checks, and 13 build safety checks passed. Actual output is in `docs/evidence/test-results.txt`; part one's output is in `docs/evidence/database-verification.txt`.
 
 ## Performance study
 

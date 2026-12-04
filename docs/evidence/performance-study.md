@@ -1,20 +1,20 @@
 # Performance study
 
-Database `ecommerce_perf` on MySQL 8.4.13, InnoDB buffer pool 128 MB (the default), measured 2026-11-26 21:30 UTC from a client on the same host (Linux, 4 CPUs). Orders run from 2025-05-27 to 2026-11-26. Each read timing is the median of 5 warm runs.
+Database `ecommerce_perf` on MySQL 8.4.13, InnoDB buffer pool 128 MB (the default), measured 2026-12-04 21:52 UTC from a client on the same host (Linux, 4 CPUs). Orders run from 2025-06-04 to 2026-12-04. Each read timing is the median of 5 warm runs.
 
 ## 1. Data volume
 
 | Table | Rows | Data and indexes (MB) |
 | --- | ---: | ---: |
-| OrderHeader | 120,357 | 40.1 |
-| OrderLine | 200,325 | 20.5 |
-| Shipment | 112,349 | 11.0 |
+| OrderHeader | 120,357 | 39.1 |
+| OrderLine | 200,351 | 20.5 |
+| Shipment | 112,355 | 11.0 |
 | Product | 243 | 0.1 |
 | UserAccount | 2,005 | 1.7 |
-| StockAdjustment | 3,254 | 0.7 |
-| RejectedOperation | 15 | 0.0 |
-| All 11 history tables | 550,936 | 180.9 |
-| Audit grid rows (one per changed attribute) | 2,484,226 |  |
+| StockAdjustment | 3,243 | 0.7 |
+| RejectedOperation | 16 | 0.0 |
+| All 11 history tables | 550,956 | 180.9 |
+| Audit grid rows (one per changed attribute) | 2,484,334 |  |
 
 ## 2. Read paths
 
@@ -22,18 +22,18 @@ Each grid query below is the exact SQL the application builds (taken from `app/g
 
 | Query | Median ms | Rows | Rows read | Plan |
 | --- | ---: | ---: | ---: | --- |
-| Staff orders grid, first page | 1.2 | 51 | 437 | h index ix_order_time; s eq_ref PRIMARY; c eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
-| Customer order history (busiest customer) | 1.2 | 51 | 396 | c const PRIMARY; h ref ix_order_customer_time; s eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
-| Orders filtered by status CANCELLED | 1.5 | 51 | 434 | s const PRIMARY; h ref ix_order_status_time; c eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
-| Orders for one day and one state | 3.0 | 51 | 810 | h range ix_order_time; s eq_ref PRIMARY; c eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
-| Orders containing a category | 2.5 | 51 | 1,299 | h index ix_order_time; cl ref PRIMARY; cp eq_ref PRIMARY; s eq_ref PRIMARY; c eq_ref PRIMARY; sh eq_ref PRIMARY (and 1 more) |
-| Row count for status CANCELLED (separate request) | 1.5 | 1 | 7,214 | h ref ix_order_status_time |
-| Monthly shipped sales (RQ-03), one month | 37.4 | 1 | 33,063 | sh range ix_shipment_time; h eq_ref PRIMARY; l ref PRIMARY [filesort] |
-| Monthly shipped sales (RQ-03), year to date | 367 | 11 | 412,818 | h ref ix_order_status_time; sh eq_ref PRIMARY; l ref PRIMARY [filesort, temporary table] |
-| Order audit timeline (one order, all its tables) | 3.7 | 19 | 62 | a ALL; c ref ix_orderheaderhistory_record; p eq_ref PRIMARY; c ref ix_orderlinehistory_record; c ref ix_shipmenthistory_record; u eq_ref PRIMARY [filesort, temporary table] |
-| Audit grid default view (today's UI changes) | 3.6 | 0 | 25 | a ALL; c range ix_orderheaderhistory_source; p eq_ref PRIMARY; c range ix_orderlinehistory_source; c range ix_shipmenthistory_source; c range ix_producthistory_source (and 9 more) [filesort, temporary table] |
-| Low stock list | 1.0 | 2 | 478 | p ALL; i eq_ref PRIMARY [filesort, temporary table] |
-| Rejected operations, first page | 0.5 | 15 | 38 | x ALL; u eq_ref PRIMARY; e eq_ref PRIMARY; ep eq_ref PRIMARY [filesort] |
+| Staff orders grid, first page | 1.7 | 51 | 435 | h index ix_order_time; s eq_ref PRIMARY; c eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
+| Customer order history (busiest customer) | 1.1 | 51 | 398 | c const PRIMARY; h ref ix_order_customer_time; s eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
+| Orders filtered by status CANCELLED | 1.0 | 51 | 432 | s const PRIMARY; h ref ix_order_status_time; c eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
+| Orders for one day and one state | 1.7 | 51 | 851 | h range ix_order_time; s eq_ref PRIMARY; c eq_ref PRIMARY; sh eq_ref PRIMARY; l ref PRIMARY |
+| Orders containing a category | 2.2 | 51 | 1,804 | h index ix_order_time; cl ref PRIMARY; cp eq_ref PRIMARY; s eq_ref PRIMARY; c eq_ref PRIMARY; sh eq_ref PRIMARY (and 1 more) |
+| Row count for status CANCELLED (separate request) | 0.9 | 1 | 7,213 | h ref ix_order_status_time |
+| Monthly shipped sales (RQ-03), one month | 31.4 | 1 | 39,393 | sh range ix_shipment_time; h eq_ref PRIMARY; l ref PRIMARY [filesort] |
+| Monthly shipped sales (RQ-03), year to date | 331 | 12 | 418,251 | h ref ix_order_status_time; sh eq_ref PRIMARY; l ref PRIMARY [filesort, temporary table] |
+| Order audit timeline (one order, all its tables) | 3.8 | 19 | 62 | a ALL; c ref ix_orderheaderhistory_record; p eq_ref PRIMARY; c ref ix_orderlinehistory_record; c ref ix_shipmenthistory_record; u eq_ref PRIMARY [filesort, temporary table] |
+| Audit grid default view (today's UI changes) | 4.9 | 0 | 25 | a ALL; c range ix_orderheaderhistory_source; p eq_ref PRIMARY; c range ix_orderlinehistory_source; c range ix_shipmenthistory_source; c range ix_producthistory_source (and 9 more) [filesort, temporary table] |
+| Low stock list | 0.9 | 5 | 478 | p ALL; i eq_ref PRIMARY [filesort, temporary table] |
+| Rejected operations, first page | 1.0 | 16 | 38 | x ALL; u eq_ref PRIMARY; e eq_ref PRIMARY; ep eq_ref PRIMARY [filesort] |
 
 ## 3. Each index, with and without it
 
@@ -41,15 +41,15 @@ An index is made invisible to the optimizer for the measurement (an instant meta
 
 | Index | Query | Without (ms) | With (ms) | Rows read without | Rows read with | Faster |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ix_order_time (SubmittedAt, OrderID) | Staff orders grid, first page | 60.6 | 1.2 | 120,745 | 437 | 50x |
-| ix_order_time (SubmittedAt, OrderID) | Staff orders grid, page 1,001 (keyset) | 48.0 | 1.5 | 120,721 | 413 | 33x |
-| ix_order_time (SubmittedAt, OrderID) | Orders placed today (dashboard tile) | 28.2 | 3.0 | 122,212 | 2,535 | 10x |
-| ix_order_customer_time (CustomerID, SubmittedAt, OrderID) | Customer order history | 4.0 | 1.6 | 2,393 | 396 | 2x |
-| ix_order_status_time (StatusCode, SubmittedAt, OrderID) | Row count for status CANCELLED | 18.1 | 1.2 | 120,360 | 7,214 | 15x |
-| ix_order_status_time (StatusCode, SubmittedAt, OrderID) | Orders filtered by status CANCELLED, first page | 2.4 | 1.4 | 1,344 | 434 | 2x |
-| ix_shipment_time (DispatchedAt, OrderID) | Shipped today (dashboard tile) | 20.9 | 1.6 | 113,586 | 1,707 | 13x |
-| ix_shipment_time (DispatchedAt, OrderID) | Monthly shipped sales, one month | 67.9 | 33.1 | 138,325 | 33,063 | 2x |
-| ix_<history>_record (root key, HistoryID) on the order history tables | Order audit timeline | 665 | 2.6 | 1,091,308 | 62 | 261x |
+| ix_order_time (SubmittedAt, OrderID) | Staff orders grid, first page | 49.4 | 1.6 | 120,743 | 435 | 32x |
+| ix_order_time (SubmittedAt, OrderID) | Staff orders grid, page 1,001 (keyset) | 40.5 | 1.3 | 120,737 | 429 | 31x |
+| ix_order_time (SubmittedAt, OrderID) | Orders placed today (dashboard tile) | 18.2 | 1.8 | 122,210 | 2,535 | 10x |
+| ix_order_customer_time (CustomerID, SubmittedAt, OrderID) | Customer order history | 4.9 | 1.2 | 2,397 | 398 | 4x |
+| ix_order_status_time (StatusCode, SubmittedAt, OrderID) | Row count for status CANCELLED | 15.7 | 1.3 | 120,360 | 7,213 | 12x |
+| ix_order_status_time (StatusCode, SubmittedAt, OrderID) | Orders filtered by status CANCELLED, first page | 2.4 | 1.4 | 1,414 | 432 | 2x |
+| ix_shipment_time (DispatchedAt, OrderID) | Shipped today (dashboard tile) | 18.2 | 1.7 | 113,614 | 1,730 | 11x |
+| ix_shipment_time (DispatchedAt, OrderID) | Monthly shipped sales, one month | 43.1 | 45.9 | 143,287 | 39,393 | 1x |
+| ix_<history>_record (root key, HistoryID) on the order history tables | Order audit timeline | 541 | 3.3 | 1,091,384 | 62 | 165x |
 
 ## 4. Paging deep into the orders grid
 
@@ -57,11 +57,11 @@ OFFSET has to walk past every skipped row, so its cost grows with the page numbe
 
 | Page | Rows skipped | OFFSET (ms) | Keyset (ms) | Rows read, OFFSET | Rows read, keyset |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0 | 1.3 | 1.1 | 437 | 437 |
-| 10 | 450 | 2.4 | 1.3 | 1,815 | 433 |
-| 100 | 4,950 | 68.9 | 1.3 | 131,261 | 451 |
-| 1,000 | 49,950 | 155 | 1.8 | 226,068 | 425 |
-| 2,000 | 99,950 | 270 | 1.5 | 331,600 | 425 |
+| 1 | 0 | 1.1 | 0.9 | 435 | 435 |
+| 10 | 450 | 1.8 | 1.5 | 1,808 | 434 |
+| 100 | 4,950 | 55.8 | 1.5 | 131,248 | 435 |
+| 1,000 | 49,950 | 132 | 2.0 | 226,077 | 436 |
+| 2,000 | 99,950 | 211 | 1.5 | 331,592 | 431 |
 
 ## 5. Design choices in the grids and the audit view
 
@@ -69,32 +69,32 @@ Alternatives that take seconds were run once rather than five times.
 
 | Question | Chosen design | ms | Alternative | ms |
 | --- | --- | ---: | --- | ---: |
-| Order value for one grid page | Correlated subqueries for the 51 rows on the page | 1.3 | Join the summary view, which totals every order first | 630 |
-| Orders containing ELECTRONICS, first page | EXISTS checked per order while walking ix_order_time (NO_SEMIJOIN) | 2.0 | Optimizer's semijoin: collect and sort every matching order, then take 51 | 184 |
-| Orders containing TOYS, first page | EXISTS checked per order while walking ix_order_time (NO_SEMIJOIN) | 2.8 | Optimizer's semijoin: collect and sort every matching order, then take 51 | 189 |
-| Audit timeline for one order | Typed RootID and RootCode columns (pushed into each table) | 2.7 | One RootID column mixing numbers and text (first version) | 8796 |
-| Audit timeline for one order | Pointer form (PrevHistoryID join) | 3.0 | LAG() window form | 4.0 |
-| Count of the intraday changes since the backfill (7,999 attribute rows) | Pointer form (date range pushed into each table) | 25.7 | LAG() window form (each table windowed in full) | 17702 |
-| Audit grid opening view | Default filter: today's UI changes | 3.8 | No filter (every change ever, sorted) | 7964 |
+| Order value for one grid page | Correlated subqueries for the 51 rows on the page | 1.3 | Join the summary view, which totals every order first | 521 |
+| Orders containing ELECTRONICS, first page | EXISTS checked per order while walking ix_order_time (NO_SEMIJOIN) | 2.3 | Optimizer's semijoin: collect and sort every matching order, then take 51 | 177 |
+| Orders containing TOYS, first page | EXISTS checked per order while walking ix_order_time (NO_SEMIJOIN) | 2.5 | Optimizer's semijoin: collect and sort every matching order, then take 51 | 180 |
+| Audit timeline for one order | Typed RootID and RootCode columns (pushed into each table) | 2.9 | One RootID column mixing numbers and text (first version) | 7524 |
+| Audit timeline for one order | Pointer form (PrevHistoryID join) | 2.4 | LAG() window form | 4.0 |
+| Count of the intraday changes since the backfill (7,946 attribute rows) | Pointer form (date range pushed into each table) | 27.2 | LAG() window form (each table windowed in full) | 13881 |
+| Audit grid opening view | Default filter: today's UI changes | 3.6 | No filter (every change ever, sorted) | 6968 |
 
 ## 6. Quarterly revenue and profit: operational database against the warehouse
 
-The warehouse fact table has 186,961 rows (one per shipped order line).
+The warehouse fact table has 186,999 rows (one per shipped order line).
 
 | Query | Median ms | Rows |
 | --- | ---: | ---: |
-| MySQL operational database, by quarter and state, joined at query time | 705 | 357 |
-| DuckDB fact table, by quarter and state | 15.4 | 357 |
-| DuckDB fact table, by quarter and Census region | 18.7 | 28 |
+| MySQL operational database, by quarter and state, joined at query time | 615 | 357 |
+| DuckDB fact table, by quarter and state | 17.0 | 357 |
+| DuckDB fact table, by quarter and Census region | 18.3 | 28 |
 | DuckDB pre-built aggregate (what the report reads) | 0.8 | 28 |
 
 Intraday sweeps recorded in the warehouse log (extract, load, merge, reconcile and publish):
 
 | Sweep | Rows extracted | Seconds | Reconciliation |
 | ---: | ---: | ---: | --- |
-| 1 | 546,154 | 6.33 | MATCH |
-| 2 | 547,581 | 5.73 | MATCH |
-| 3 | 1,004 | 0.87 | MATCH |
+| 1 | 546,198 | 5.97 | MATCH |
+| 2 | 547,624 | 5.14 | MATCH |
+| 3 | 998 | 0.79 | MATCH |
 
 Each sweep re-reads the two minutes before the previous watermark, to catch transactions that committed late. The sweeps that ran within two minutes of the bulk backfill therefore read it again; the merge only applies versions newer than the ones it holds, so they changed nothing and still reconciled. Once that window had passed the backfill, a sweep read only the new changes.
 
@@ -104,10 +104,10 @@ The same requests the browser sends, through Flask (sign-in check, entitlement c
 
 | Request | Endpoint | HTTP | Median ms |
 | --- | --- | ---: | ---: |
-| Dashboard for today | /api/dashboard | 200 | 96.8 |
+| Dashboard for today | /api/dashboard | 200 | 87.7 |
 | Orders grid, first page | /api/grids/orders/rows | 200 | 8.9 |
-| Order detail | /api/orders/2 | 200 | 17.5 |
-| Audit timeline for one order | /api/audit/record | 200 | 10.0 |
+| Order detail | /api/orders/2 | 200 | 17.6 |
+| Audit timeline for one order | /api/audit/record | 200 | 9.9 |
 
 ## 8. Writes under load
 
@@ -115,15 +115,15 @@ Every write goes through the public procedures with its own database session, ex
 
 | Workload | Succeeded | Per second | p50 ms | p95 ms | Retried | Rejected |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Sequential batch, 1 connection | 300 | 297 | 3.2 | 4.5 | 0 | 0 |
-| 8 customers placing orders at once | 12001 | 601 | 11.5 | 25.4 | 0 | 0 |
-| 2 staff members working the same queue meanwhile | 3241 | 162 | 8.3 | 15.5 | 0 | 639 |
-| 1 reader paging the orders grid meanwhile | 7849 | 393 | 1.9 | 6.0 | 0 | 0 |
-| 8 connections buying the last 200 units of one product | 200 | 295 | 19.2 | 25.2 | 0 | 24 |
+| Sequential batch, 1 connection | 300 | 244 | 3.8 | 6.1 | 0 | 0 |
+| 8 customers placing orders at once | 10382 | 519 | 13.4 | 29.0 | 0 | 0 |
+| 2 staff members working the same queue meanwhile | 2876 | 144 | 9.6 | 18.0 | 0 | 476 |
+| 1 reader paging the orders grid meanwhile | 7387 | 369 | 1.9 | 6.7 | 0 | 0 |
+| 8 connections buying the last 200 units of one product | 200 | 264 | 20.0 | 25.9 | 0 | 24 |
 
-Rejections by code: conflict:status 639, conflict:insufficient_stock 24. In the queue test the two staff members often pick the same order; the second one gets `conflict:status`, as a person with a stale screen would. In the hot row test the sale stops at exactly 200 units: 200 orders succeeded and the final stock is 0, so the row lock prevented any oversell.
+Rejections by code: conflict:status 476, conflict:insufficient_stock 24. In the queue test the two staff members often pick the same order; the second one gets `conflict:status`, as a person with a stale screen would. In the hot row test the sale stops at exactly 200 units: 200 orders succeeded and the final stock is 0, so the row lock prevented any oversell.
 
-After the load, 12,201 orders were added. Invariant checks (each counts violations, so 0 is a pass):
+After the load, 10,582 orders were added. Invariant checks (each counts violations, so 0 is a pass):
 
 | Check | Violations |
 | --- | ---: |
@@ -142,27 +142,27 @@ The first lines of each plan (MySQL reads the tree from the innermost line outwa
 Without the index:
 
 ```
--> Limit: 51 row(s)  (cost=137464 rows=51) (actual time=69.6..69.8 rows=51 loops=1)
-    -> Nested loop left join  (cost=137464 rows=119332) (actual time=69.6..69.8 rows=51 loops=1)
-        -> Nested loop inner join  (cost=95698 rows=119332) (actual time=69.6..69.7 rows=51 loops=1)
-            -> Nested loop inner join  (cost=53932 rows=119332) (actual time=69.6..69.6 rows=51 loops=1)
-                -> Sort: h.SubmittedAt DESC, h.OrderID DESC  (cost=12165 rows=119332) (actual time=69.6..69.6 rows=51 loops=1)
-                    -> Filter: ((h.StatusCode is not null) and (h.CustomerID is not null))  (cost=12165 rows=119332) (actual time=0.0307..37.5 rows=120357 loop…
-                        -> Table scan on h  (cost=12165 rows=119332) (actual time=0.0293..26.8 rows=120357 loops=1)
-                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=591e-6..628e-6 rows=1 loops=51)
+-> Limit: 51 row(s)  (cost=137200 rows=51) (actual time=67.9..68.1 rows=51 loops=1)
+    -> Nested loop left join  (cost=137200 rows=119102) (actual time=67.9..68.1 rows=51 loops=1)
+        -> Nested loop inner join  (cost=95514 rows=119102) (actual time=67.9..68 rows=51 loops=1)
+            -> Nested loop inner join  (cost=53828 rows=119102) (actual time=67.8..67.9 rows=51 loops=1)
+                -> Sort: h.SubmittedAt DESC, h.OrderID DESC  (cost=12142 rows=119102) (actual time=67.8..67.8 rows=51 loops=1)
+                    -> Filter: ((h.StatusCode is not null) and (h.CustomerID is not null))  (cost=12142 rows=119102) (actual time=0.0386..36.5 rows=120357 loop…
+                        -> Table scan on h  (cost=12142 rows=119102) (actual time=0.0371..27 rows=120357 loops=1)
+                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=812e-6..852e-6 rows=1 loops=51)
 ```
 
 With the index:
 
 ```
--> Limit: 51 row(s)  (cost=89672 rows=51) (actual time=0.0499..0.308 rows=51 loops=1)
-    -> Nested loop left join  (cost=89672 rows=51) (actual time=0.049..0.303 rows=51 loops=1)
-        -> Nested loop inner join  (cost=59781 rows=51) (actual time=0.0448..0.244 rows=51 loops=1)
-            -> Nested loop inner join  (cost=29891 rows=51) (actual time=0.0404..0.138 rows=51 loops=1)
-                -> Filter: ((h.StatusCode is not null) and (h.CustomerID is not null))  (cost=0.209 rows=51) (actual time=0.032..0.108 rows=51 loops=1)
-                    -> Index scan on h using ix_order_time (reverse)  (cost=0.209 rows=51) (actual time=0.0308..0.1 rows=51 loops=1)
-                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=331e-6..365e-6 rows=1 loops=51)
-            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=0.00185..0.00189 rows=1 loops=51)
+-> Limit: 51 row(s)  (cost=89499 rows=51) (actual time=0.0802..0.342 rows=51 loops=1)
+    -> Nested loop left join  (cost=89499 rows=51) (actual time=0.0792..0.337 rows=51 loops=1)
+        -> Nested loop inner join  (cost=59666 rows=51) (actual time=0.074..0.271 rows=51 loops=1)
+            -> Nested loop inner join  (cost=29833 rows=51) (actual time=0.069..0.174 rows=51 loops=1)
+                -> Filter: ((h.StatusCode is not null) and (h.CustomerID is not null))  (cost=0.122 rows=51) (actual time=0.0293..0.111 rows=51 loops=1)
+                    -> Index scan on h using ix_order_time (reverse)  (cost=0.122 rows=51) (actual time=0.028..0.103 rows=51 loops=1)
+                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=388e-6..428e-6 rows=1 loops=51)
+            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=0.00163..0.00167 rows=1 loops=51)
 ```
 
 ### ix_order_time (SubmittedAt, OrderID): Staff orders grid, page 1,001 (keyset)
@@ -170,27 +170,27 @@ With the index:
 Without the index:
 
 ```
--> Limit: 51 row(s)  (cost=77795 rows=51) (actual time=101..101 rows=51 loops=1)
-    -> Nested loop left join  (cost=77795 rows=119332) (actual time=101..101 rows=51 loops=1)
-        -> Nested loop inner join  (cost=55919 rows=119332) (actual time=101..101 rows=51 loops=1)
-            -> Nested loop inner join  (cost=34042 rows=119332) (actual time=101..101 rows=51 loops=1)
-                -> Sort: h.SubmittedAt DESC, h.OrderID DESC  (cost=12165 rows=119332) (actual time=101..101 rows=51 loops=1)
-                    -> Filter: (((h.SubmittedAt < TIMESTAMP'2026-05-04 20:27:06.570517') or ((h.SubmittedAt = TIMESTAMP'2026-05-04 20:27:06.570517') and (h.Ord…
-                        -> Table scan on h  (cost=12165 rows=119332) (actual time=0.0276..49.6 rows=120357 loops=1)
-                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=991e-6..0.00104 rows=1 loops=51)
+-> Limit: 51 row(s)  (cost=77646 rows=51) (actual time=68.3..68.5 rows=51 loops=1)
+    -> Nested loop left join  (cost=77646 rows=119102) (actual time=68.3..68.5 rows=51 loops=1)
+        -> Nested loop inner join  (cost=55811 rows=119102) (actual time=68.3..68.4 rows=51 loops=1)
+            -> Nested loop inner join  (cost=33977 rows=119102) (actual time=68.3..68.3 rows=51 loops=1)
+                -> Sort: h.SubmittedAt DESC, h.OrderID DESC  (cost=12142 rows=119102) (actual time=68.2..68.2 rows=51 loops=1)
+                    -> Filter: (((h.SubmittedAt < TIMESTAMP'2026-05-16 14:22:29.279455') or ((h.SubmittedAt = TIMESTAMP'2026-05-16 14:22:29.279455') and (h.Ord…
+                        -> Table scan on h  (cost=12142 rows=119102) (actual time=0.0455..31.8 rows=120357 loops=1)
+                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=0.00132..0.00136 rows=1 loops=51)
 ```
 
 With the index:
 
 ```
--> Limit: 51 row(s)  (cost=74816 rows=51) (actual time=0.144..0.431 rows=51 loops=1)
-    -> Nested loop left join  (cost=74816 rows=59667) (actual time=0.143..0.425 rows=51 loops=1)
-        -> Nested loop inner join  (cost=53932 rows=59667) (actual time=0.139..0.292 rows=51 loops=1)
-            -> Nested loop inner join  (cost=33049 rows=59667) (actual time=0.134..0.193 rows=51 loops=1)
-                -> Filter: ((h.StatusCode is not null) and (h.CustomerID is not null))  (cost=12165 rows=59667) (actual time=0.126..0.146 rows=51 loops=1)
-                    -> Index range scan on h using ix_order_time over (SubmittedAt < '2026-05-04 20:27:06.570517') OR (SubmittedAt = '2026-05-04 20:27:06.57051…
-                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=581e-6..631e-6 rows=1 loops=51)
-            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=0.00163..0.00168 rows=1 loops=51)
+-> Limit: 51 row(s)  (cost=74672 rows=51) (actual time=0.133..0.271 rows=51 loops=1)
+    -> Nested loop left join  (cost=74672 rows=59552) (actual time=0.132..0.267 rows=51 loops=1)
+        -> Nested loop inner join  (cost=53829 rows=59552) (actual time=0.128..0.212 rows=51 loops=1)
+            -> Nested loop inner join  (cost=32986 rows=59552) (actual time=0.125..0.157 rows=51 loops=1)
+                -> Filter: ((h.StatusCode is not null) and (h.CustomerID is not null))  (cost=12142 rows=59552) (actual time=0.118..0.131 rows=51 loops=1)
+                    -> Index range scan on h using ix_order_time over (SubmittedAt < '2026-05-16 14:22:29.279455') OR (SubmittedAt = '2026-05-16 14:22:29.27945…
+                -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=304e-6..332e-6 rows=1 loops=51)
+            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=884e-6..911e-6 rows=1 loops=51)
 ```
 
 ### ix_order_time (SubmittedAt, OrderID): Orders placed today (dashboard tile)
@@ -198,21 +198,21 @@ With the index:
 Without the index:
 
 ```
--> Aggregate: sum(l.Quantity), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct h.OrderID)  (cost=23456 rows=1) (actual time=30.5..30.5 rows=1 loops=1)
-    -> Nested loop inner join  (cost=21258 rows=21981) (actual time=0.624..29.9 rows=1172 loops=1)
-        -> Filter: ((h.SubmittedAt >= TIMESTAMP'2026-11-26 00:00:00') and (h.SubmittedAt < TIMESTAMP'2026-11-27 00:00:00'))  (cost=12165 rows=13256) (actual ti…
-            -> Covering index scan on h using ix_order_customer_time  (cost=12165 rows=119332) (actual time=0.1..20.3 rows=120357 loops=1)
-        -> Index lookup on l using PRIMARY (OrderID=h.OrderID)  (cost=0.52 rows=1.66) (actual time=0.00124..0.00167 rows=1.72 loops=681)
+-> Aggregate: sum(l.Quantity), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct h.OrderID)  (cost=23258 rows=1) (actual time=24..24 rows=1 loops=1)
+    -> Nested loop inner join  (cost=21056 rows=22019) (actual time=0.333..23.5 rows=1168 loops=1)
+        -> Filter: ((h.SubmittedAt >= TIMESTAMP'2026-12-04 00:00:00') and (h.SubmittedAt < TIMESTAMP'2026-12-05 00:00:00'))  (cost=12142 rows=13231) (actual ti…
+            -> Covering index scan on h using ix_order_customer_time  (cost=12142 rows=119102) (actual time=0.0928..16.2 rows=120357 loops=1)
+        -> Index lookup on l using PRIMARY (OrderID=h.OrderID)  (cost=0.507 rows=1.66) (actual time=919e-6..0.00121 rows=1.71 loops=683)
 ```
 
 With the index:
 
 ```
--> Aggregate: sum(l.Quantity), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct h.OrderID)  (cost=718 rows=1) (actual time=2.96..2.96 rows=1 loops=1)
-    -> Nested loop inner join  (cost=605 rows=1129) (actual time=0.0337..2.35 rows=1172 loops=1)
-        -> Filter: ((h.SubmittedAt >= TIMESTAMP'2026-11-26 00:00:00') and (h.SubmittedAt < TIMESTAMP'2026-11-27 00:00:00'))  (cost=138 rows=681) (actual time=0…
-            -> Covering index range scan on h using ix_order_time over ('2026-11-26 00:00:00.000000' <= SubmittedAt < '2026-11-27 00:00:00.000000')  (cost=138 …
-        -> Index lookup on l using PRIMARY (OrderID=h.OrderID)  (cost=0.52 rows=1.66) (actual time=0.00192..0.00248 rows=1.72 loops=681)
+-> Aggregate: sum(l.Quantity), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct h.OrderID)  (cost=536 rows=1) (actual time=1.59..1.59 rows=1 loops=1)
+    -> Nested loop inner join  (cost=422 rows=1137) (actual time=0.0499..1.24 rows=1168 loops=1)
+        -> Filter: ((h.SubmittedAt >= TIMESTAMP'2026-12-04 00:00:00') and (h.SubmittedAt < TIMESTAMP'2026-12-05 00:00:00'))  (cost=138 rows=683) (actual time=0…
+            -> Covering index range scan on h using ix_order_time over ('2026-12-04 00:00:00.000000' <= SubmittedAt < '2026-12-05 00:00:00.000000')  (cost=138 …
+        -> Index lookup on l using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1.66) (actual time=932e-6..0.00124 rows=1.71 loops=683)
 ```
 
 ### ix_order_customer_time (CustomerID, SubmittedAt, OrderID): Customer order history
@@ -220,26 +220,26 @@ With the index:
 Without the index:
 
 ```
--> Limit: 51 row(s)  (cost=2149 rows=51) (actual time=3.04..3.16 rows=51 loops=1)
-    -> Nested loop left join  (cost=2149 rows=2047) (actual time=3.04..3.15 rows=51 loops=1)
-        -> Nested loop inner join  (cost=1433 rows=2047) (actual time=3.04..3.07 rows=51 loops=1)
-            -> Sort: h.SubmittedAt DESC, h.OrderID DESC  (cost=716 rows=2047) (actual time=3.03..3.03 rows=51 loops=1)
-                -> Filter: (h.StatusCode is not null)  (cost=716 rows=2047) (actual time=0.0794..2.64 rows=2047 loops=1)
-                    -> Index lookup on h using uq_orderheader_submissionreference (CustomerID=6)  (cost=716 rows=2047) (actual time=0.0787..2.48 rows=2047 loop…
-            -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=581e-6..618e-6 rows=1 loops=51)
-        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00133..0.00136 rows=0.765 loops=51)
+-> Limit: 51 row(s)  (cost=2151 rows=51) (actual time=2.49..2.57 rows=51 loops=1)
+    -> Nested loop left join  (cost=2151 rows=2049) (actual time=2.48..2.57 rows=51 loops=1)
+        -> Nested loop inner join  (cost=1434 rows=2049) (actual time=2.48..2.51 rows=51 loops=1)
+            -> Sort: h.SubmittedAt DESC, h.OrderID DESC  (cost=717 rows=2049) (actual time=2.47..2.47 rows=51 loops=1)
+                -> Filter: (h.StatusCode is not null)  (cost=717 rows=2049) (actual time=0.0693..2.16 rows=2049 loops=1)
+                    -> Index lookup on h using uq_orderheader_submissionreference (CustomerID=6)  (cost=717 rows=2049) (actual time=0.0687..2.03 rows=2049 loop…
+            -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=461e-6..488e-6 rows=1 loops=51)
+        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00101..0.00103 rows=0.765 loops=51)
 ```
 
 With the index:
 
 ```
--> Limit: 51 row(s)  (cost=2149 rows=51) (actual time=0.125..0.26 rows=51 loops=1)
-    -> Nested loop left join  (cost=2149 rows=2047) (actual time=0.124..0.255 rows=51 loops=1)
-        -> Nested loop inner join  (cost=1433 rows=2047) (actual time=0.119..0.179 rows=51 loops=1)
-            -> Filter: (h.StatusCode is not null)  (cost=716 rows=2047) (actual time=0.113..0.129 rows=51 loops=1)
-                -> Index lookup on h using ix_order_customer_time (CustomerID=6) (reverse)  (cost=716 rows=2047) (actual time=0.112..0.123 rows=51 loops=1)
-            -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=535e-6..571e-6 rows=1 loops=51)
-        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00127..0.00129 rows=0.765 loops=51)
+-> Limit: 51 row(s)  (cost=2151 rows=51) (actual time=0.0984..0.209 rows=51 loops=1)
+    -> Nested loop left join  (cost=2151 rows=2049) (actual time=0.0974..0.205 rows=51 loops=1)
+        -> Nested loop inner join  (cost=1434 rows=2049) (actual time=0.093..0.136 rows=51 loops=1)
+            -> Filter: (h.StatusCode is not null)  (cost=717 rows=2049) (actual time=0.0852..0.1 rows=51 loops=1)
+                -> Index lookup on h using ix_order_customer_time (CustomerID=6) (reverse)  (cost=717 rows=2049) (actual time=0.0838..0.0944 rows=51 loops=1)
+            -> Single-row index lookup on s using PRIMARY (StatusCode=h.StatusCode)  (cost=0.25 rows=1) (actual time=456e-6..490e-6 rows=1 loops=51)
+        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00116..0.00118 rows=0.765 loops=51)
 -> Select #2 (subquery in projection; dependent)
 ```
 
@@ -248,16 +248,16 @@ With the index:
 Without the index:
 
 ```
--> Aggregate: count(0)  (cost=18132 rows=1) (actual time=26.9..26.9 rows=1 loops=1)
-    -> Filter: (h.StatusCode = 'CANCELLED')  (cost=12165 rows=59666) (actual time=0.0947..26.5 rows=7213 loops=1)
-        -> Table scan on h  (cost=12165 rows=119332) (actual time=0.0861..18.9 rows=120357 loops=1)
+-> Aggregate: count(0)  (cost=16113 rows=1) (actual time=23.4..23.4 rows=1 loops=1)
+    -> Filter: (h.StatusCode = 'CANCELLED')  (cost=12142 rows=39701) (actual time=0.0629..23.1 rows=7212 loops=1)
+        -> Table scan on h  (cost=12142 rows=119102) (actual time=0.0548..16.5 rows=120357 loops=1)
 ```
 
 With the index:
 
 ```
--> Aggregate: count(0)  (cost=2626 rows=1) (actual time=1.35..1.35 rows=1 loops=1)
-    -> Covering index lookup on h using ix_order_status_time (StatusCode='CANCELLED')  (cost=1329 rows=12968) (actual time=0.0928..0.996 rows=7213 loops=1)
+-> Aggregate: count(0)  (cost=3215 rows=1) (actual time=1.11..1.11 rows=1 loops=1)
+    -> Covering index lookup on h using ix_order_status_time (StatusCode='CANCELLED')  (cost=1628 rows=15876) (actual time=0.0692..0.815 rows=7212 loops=1)
 ```
 
 ### ix_order_status_time (StatusCode, SubmittedAt, OrderID): Orders filtered by status CANCELLED, first page
@@ -265,26 +265,26 @@ With the index:
 Without the index:
 
 ```
--> Limit: 51 row(s)  (cost=29835 rows=5.1) (actual time=0.579..2.27 rows=51 loops=1)
-    -> Nested loop left join  (cost=29835 rows=5.1) (actual time=0.578..2.26 rows=51 loops=1)
-        -> Nested loop inner join  (cost=14918 rows=5.1) (actual time=0.573..2.15 rows=51 loops=1)
-            -> Filter: ((h.StatusCode = 'CANCELLED') and (h.CustomerID is not null))  (cost=0.53 rows=5.1) (actual time=0.566..2.04 rows=51 loops=1)
-                -> Index scan on h using ix_order_time (reverse)  (cost=0.53 rows=51) (actual time=0.0249..1.93 rows=960 loops=1)
-            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=0.00181..0.00186 rows=1 loops=51)
-        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00182..0.00182 rows=0 loops=51)
+-> Limit: 51 row(s)  (cost=19852 rows=5.1) (actual time=0.407..1.8 rows=51 loops=1)
+    -> Nested loop left join  (cost=19852 rows=5.1) (actual time=0.406..1.79 rows=51 loops=1)
+        -> Nested loop inner join  (cost=9927 rows=5.1) (actual time=0.4..1.71 rows=51 loops=1)
+            -> Filter: ((h.StatusCode = 'CANCELLED') and (h.CustomerID is not null))  (cost=1.05 rows=5.1) (actual time=0.391..1.62 rows=51 loops=1)
+                -> Index scan on h using ix_order_time (reverse)  (cost=1.05 rows=51) (actual time=0.0255..1.52 rows=1032 loops=1)
+            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=0.00158..0.00163 rows=1 loops=51)
+        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00132..0.00132 rows=0 loops=51)
 -> Select #2 (subquery in projection; dependent)
 ```
 
 With the index:
 
 ```
--> Limit: 51 row(s)  (cost=11071 rows=51) (actual time=0.127..0.277 rows=51 loops=1)
-    -> Nested loop left join  (cost=11071 rows=12968) (actual time=0.126..0.273 rows=51 loops=1)
-        -> Nested loop inner join  (cost=6532 rows=12968) (actual time=0.123..0.21 rows=51 loops=1)
-            -> Filter: (h.CustomerID is not null)  (cost=1994 rows=12968) (actual time=0.117..0.135 rows=51 loops=1)
-                -> Index lookup on h using ix_order_status_time (StatusCode='CANCELLED') (reverse)  (cost=1994 rows=12968) (actual time=0.116..0.129 rows=51 lo…
-            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=0.00119..0.00123 rows=1 loops=51)
-        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00106..0.00106 rows=0 loops=51)
+-> Limit: 51 row(s)  (cost=13398 rows=51) (actual time=0.119..0.288 rows=51 loops=1)
+    -> Nested loop left join  (cost=13398 rows=15876) (actual time=0.118..0.283 rows=51 loops=1)
+        -> Nested loop inner join  (cost=7841 rows=15876) (actual time=0.113..0.213 rows=51 loops=1)
+            -> Filter: (h.CustomerID is not null)  (cost=2284 rows=15876) (actual time=0.104..0.128 rows=51 loops=1)
+                -> Index lookup on h using ix_order_status_time (StatusCode='CANCELLED') (reverse)  (cost=2284 rows=15876) (actual time=0.103..0.121 rows=51 lo…
+            -> Single-row index lookup on c using PRIMARY (CustomerID=h.CustomerID)  (cost=0.25 rows=1) (actual time=0.00139..0.00143 rows=1 loops=51)
+        -> Single-row index lookup on sh using PRIMARY (OrderID=h.OrderID)  (cost=0.25 rows=1) (actual time=0.00119..0.00119 rows=0 loops=51)
 -> Select #2 (subquery in projection; dependent)
 ```
 
@@ -293,21 +293,21 @@ With the index:
 Without the index:
 
 ```
--> Aggregate: sum((l.Quantity * (l.AcceptedUnitPrice - l.AcceptedUnitCost))), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct sh.OrderID)  (cost=21944 …
-    -> Nested loop inner join  (cost=19878 rows=20656) (actual time=0.0531..29.2 rows=762 loops=1)
-        -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-11-26 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-11-27 00:00:00'))  (cost=11334 rows=12457) (actua…
-            -> Table scan on sh  (cost=11334 rows=112139) (actual time=0.0423..20 rows=112349 loops=1)
-        -> Index lookup on l using PRIMARY (OrderID=sh.OrderID)  (cost=0.52 rows=1.66) (actual time=0.00113..0.00158 rows=1.61 loops=472)
+-> Aggregate: sum((l.Quantity * (l.AcceptedUnitPrice - l.AcceptedUnitCost))), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct sh.OrderID)  (cost=21846 …
+    -> Nested loop inner join  (cost=19769 rows=20777) (actual time=0.068..34.7 rows=783 loops=1)
+        -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-12-04 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-12-05 00:00:00'))  (cost=11358 rows=12484) (actua…
+            -> Table scan on sh  (cost=11358 rows=112380) (actual time=0.0536..25.2 rows=112355 loops=1)
+        -> Index lookup on l using PRIMARY (OrderID=sh.OrderID)  (cost=0.507 rows=1.66) (actual time=0.00131..0.00173 rows=1.66 loops=473)
 ```
 
 With the index:
 
 ```
--> Aggregate: sum((l.Quantity * (l.AcceptedUnitPrice - l.AcceptedUnitCost))), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct sh.OrderID)  (cost=498 ro…
-    -> Nested loop inner join  (cost=420 rows=783) (actual time=0.0226..1.05 rows=762 loops=1)
-        -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-11-26 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-11-27 00:00:00'))  (cost=96.2 rows=472) (actual t…
-            -> Covering index range scan on sh using ix_shipment_time over ('2026-11-26 00:00:00.000000' <= DispatchedAt < '2026-11-27 00:00:00.000000')  (cost…
-        -> Index lookup on l using PRIMARY (OrderID=sh.OrderID)  (cost=0.52 rows=1.66) (actual time=0.00106..0.00143 rows=1.61 loops=472)
+-> Aggregate: sum((l.Quantity * (l.AcceptedUnitPrice - l.AcceptedUnitCost))), sum((l.Quantity * l.AcceptedUnitPrice)), count(distinct sh.OrderID)  (cost=494 ro…
+    -> Nested loop inner join  (cost=415 rows=787) (actual time=0.0236..0.849 rows=783 loops=1)
+        -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-12-04 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-12-05 00:00:00'))  (cost=96.5 rows=473) (actual t…
+            -> Covering index range scan on sh using ix_shipment_time over ('2026-12-04 00:00:00.000000' <= DispatchedAt < '2026-12-05 00:00:00.000000')  (cost…
+        -> Index lookup on l using PRIMARY (OrderID=sh.OrderID)  (cost=0.508 rows=1.66) (actual time=880e-6..0.00124 rows=1.66 loops=473)
 ```
 
 ### ix_shipment_time (DispatchedAt, OrderID): Monthly shipped sales, one month
@@ -316,26 +316,26 @@ Without the index:
 
 ```
 -> Group aggregate: count(distinct sh.OrderID), sum((l.Quantity * l.AcceptedUnitPrice)), sum((l.Quantity * (l.AcceptedUnitPrice - l.AcceptedUnitCost)))  (cost=…
-    -> Nested loop inner join  (cost=38199 rows=92973) (actual time=30.7..62 rows=11795 loops=1)
-        -> Nested loop inner join  (cost=25662 rows=56070) (actual time=30.7..45.8 rows=7089 loops=1)
-            -> Sort: month  (cost=11334 rows=112139) (actual time=30.6..31.3 rows=7089 loops=1)
-                -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-10-01 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-11-01 00:00:00'))  (cost=11334 rows=11213…
-                    -> Table scan on sh  (cost=11334 rows=112139) (actual time=0.0455..19.1 rows=112349 loops=1)
-            -> Filter: (h.StatusCode = 'SHIPPED')  (cost=0.25 rows=0.5) (actual time=0.0017..0.00182 rows=1 loops=7089)
-                -> Single-row index lookup on h using PRIMARY (OrderID=sh.OrderID)  (cost=0.25 rows=1) (actual time=0.00148..0.00152 rows=1 loops=7089)
+    -> Nested loop inner join  (cost=38235 rows=93513) (actual time=28.6..62.7 rows=14003 loops=1)
+        -> Nested loop inner join  (cost=25717 rows=56190) (actual time=28.6..44 rows=8463 loops=1)
+            -> Sort: month  (cost=11358 rows=112380) (actual time=28.6..29.3 rows=8463 loops=1)
+                -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-11-01 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-12-01 00:00:00'))  (cost=11358 rows=11238…
+                    -> Table scan on sh  (cost=11358 rows=112380) (actual time=0.0746..16.5 rows=112355 loops=1)
+            -> Filter: (h.StatusCode = 'SHIPPED')  (cost=0.25 rows=0.5) (actual time=0.00142..0.00153 rows=1 loops=8463)
+                -> Single-row index lookup on h using PRIMARY (OrderID=sh.OrderID)  (cost=0.25 rows=1) (actual time=0.00124..0.00127 rows=1 loops=8463)
 ```
 
 With the index:
 
 ```
 -> Group aggregate: count(distinct sh.OrderID), sum((l.Quantity * l.AcceptedUnitPrice)), sum((l.Quantity * (l.AcceptedUnitPrice - l.AcceptedUnitCost)))  (cost=…
-    -> Nested loop inner join  (cost=10881 rows=10082) (actual time=5.82..44.5 rows=11795 loops=1)
-        -> Nested loop inner join  (cost=6710 rows=6080) (actual time=5.81..24.1 rows=7089 loops=1)
-            -> Sort: month  (cost=2454 rows=12160) (actual time=5.79..6.48 rows=7089 loops=1)
-                -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-10-01 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-11-01 00:00:00'))  (cost=2454 rows=12160)…
-                    -> Covering index range scan on sh using ix_shipment_time over ('2026-10-01 00:00:00.000000' <= DispatchedAt < '2026-11-01 00:00:00.000000'…
-            -> Filter: (h.StatusCode = 'SHIPPED')  (cost=0.25 rows=0.5) (actual time=0.00206..0.00221 rows=1 loops=7089)
-                -> Single-row index lookup on h using PRIMARY (OrderID=sh.OrderID)  (cost=0.25 rows=1) (actual time=0.00181..0.00187 rows=1 loops=7089)
+    -> Nested loop inner join  (cost=14085 rows=13189) (actual time=5.5..43.8 rows=14003 loops=1)
+        -> Nested loop inner join  (cost=8746 rows=7925) (actual time=5.48..24.4 rows=8463 loops=1)
+            -> Sort: month  (cost=3199 rows=15850) (actual time=5.39..6.18 rows=8463 loops=1)
+                -> Filter: ((sh.DispatchedAt >= TIMESTAMP'2026-11-01 00:00:00') and (sh.DispatchedAt < TIMESTAMP'2026-12-01 00:00:00'))  (cost=3199 rows=15850)…
+                    -> Covering index range scan on sh using ix_shipment_time over ('2026-11-01 00:00:00.000000' <= DispatchedAt < '2026-12-01 00:00:00.000000'…
+            -> Filter: (h.StatusCode = 'SHIPPED')  (cost=0.25 rows=0.5) (actual time=0.00178..0.00191 rows=1 loops=8463)
+                -> Single-row index lookup on h using PRIMARY (OrderID=sh.OrderID)  (cost=0.25 rows=1) (actual time=0.00159..0.00163 rows=1 loops=8463)
 ```
 
 ### ix_<history>_record (root key, HistoryID) on the order history tables: Order audit timeline
@@ -343,25 +343,25 @@ With the index:
 Without the index:
 
 ```
--> Nested loop left join  (cost=114731 rows=34.5) (actual time=647..647 rows=19 loops=1)
-    -> Sort: a.EventTime, a.TableName, a.HistoryID, a.`Attribute`  (cost=114697..114697 rows=34.5) (actual time=647..647 rows=19 loops=1)
-        -> Table scan on a  (cost=114673..114676 rows=34.5) (actual time=647..647 rows=19 loops=1)
-            -> Union all materialize  (cost=114673..114673 rows=34.5) (actual time=647..647 rows=19 loops=1)
+-> Nested loop left join  (cost=113820 rows=34.3) (actual time=728..728 rows=19 loops=1)
+    -> Sort: a.EventTime, a.TableName, a.HistoryID, a.`Attribute`  (cost=113785..113785 rows=34.3) (actual time=728..728 rows=19 loops=1)
+        -> Table scan on a  (cost=113761..113764 rows=34.3) (actual time=728..728 rows=19 loops=1)
+            -> Union all materialize  (cost=113761..113761 rows=34.3) (actual time=728..728 rows=19 loops=1)
                 -> Filter: (0 <> (case a.`Attribute` when 'CustomerID' then (not((cast(c.CustomerID as char charset binary) <=> cast(p.CustomerID as char chars…
-                    -> Inner hash join (no condition)  (cost=25219 rows=22.6) (actual time=226..226 rows=36 loops=1)
-                        -> Table scan on a  (cost=1.42..3.85 rows=12) (actual time=0.0325..0.0345 rows=12 loops=1)
-                            -> Union all materialize  (cost=1.2..1.2 rows=12) (actual time=0.0304..0.0304 rows=12 loops=1)
+                    -> Inner hash join (no condition)  (cost=24742 rows=22.5) (actual time=357..357 rows=36 loops=1)
+                        -> Table scan on a  (cost=1.42..3.85 rows=12) (actual time=0.0309..0.0335 rows=12 loops=1)
+                            -> Union all materialize  (cost=1.2..1.2 rows=12) (actual time=0.0292..0.0292 rows=12 loops=1)
 ```
 
 With the index:
 
 ```
--> Nested loop left join  (cost=98.3 rows=39.2) (actual time=0.255..0.265 rows=19 loops=1)
-    -> Sort: a.EventTime, a.TableName, a.HistoryID, a.`Attribute`  (cost=59..59 rows=39.2) (actual time=0.249..0.252 rows=19 loops=1)
-        -> Table scan on a  (cost=31.4..34.3 rows=39.2) (actual time=0.228..0.233 rows=19 loops=1)
-            -> Union all materialize  (cost=31.3..31.3 rows=39.2) (actual time=0.227..0.227 rows=19 loops=1)
+-> Nested loop left join  (cost=99.3 rows=39.2) (actual time=0.244..0.253 rows=19 loops=1)
+    -> Sort: a.EventTime, a.TableName, a.HistoryID, a.`Attribute`  (cost=59..59 rows=39.2) (actual time=0.238..0.241 rows=19 loops=1)
+        -> Table scan on a  (cost=31.4..34.3 rows=39.2) (actual time=0.217..0.222 rows=19 loops=1)
+            -> Union all materialize  (cost=31.3..31.3 rows=39.2) (actual time=0.216..0.216 rows=19 loops=1)
                 -> Filter: (0 <> (case a.`Attribute` when 'CustomerID' then (not((cast(c.CustomerID as char charset binary) <=> cast(p.CustomerID as char chars…
-                    -> Inner hash join (no condition)  (cost=12.4 rows=32.4) (actual time=0.0559..0.0675 rows=36 loops=1)
-                        -> Table scan on a  (cost=1.42..3.85 rows=12) (actual time=0.00834..0.0103 rows=12 loops=1)
-                            -> Union all materialize  (cost=1.2..1.2 rows=12) (actual time=0.00749..0.00749 rows=12 loops=1)
+                    -> Inner hash join (no condition)  (cost=12.4 rows=32.4) (actual time=0.0556..0.0658 rows=36 loops=1)
+                        -> Table scan on a  (cost=1.42..3.85 rows=12) (actual time=0.00907..0.0108 rows=12 loops=1)
+                            -> Union all materialize  (cost=1.2..1.2 rows=12) (actual time=0.008..0.008 rows=12 loops=1)
 ```

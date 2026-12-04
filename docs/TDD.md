@@ -7,8 +7,8 @@
 | Project title | E-commerce Order Tracking Dashboard |
 | Prepared by | Bernardo Xie He & Henry Zhou |
 | Course | 01:198:437:01 |
-| Date | December 2, 2026 |
-| Version | 1.6 |
+| Date | December 4, 2026 |
+| Version | 1.7 |
 | Requirements baseline | [FRD v1.9](FRD.md) |
 | Repository | https://github.com/annberjin/E-commerce-tracking-dashboard |
 
@@ -110,7 +110,7 @@ Entity purposes and attributes are specified in Section 7. The relationships are
 
 ## 6. Relational schema
 
-**Role**(RoleCode, RoleName)
+**Role**(RoleCode, RoleName, DisplayOrder)
 
 PK: (RoleCode).
 
@@ -122,7 +122,7 @@ PK: (AccountID). FK: RoleCode → Role.RoleCode. UQ: (LoginName).
 
 PK: (CustomerID). FK: CustomerID → UserAccount.AccountID.
 
-**OrderStatus**(StatusCode, StatusName)
+**OrderStatus**(StatusCode, StatusName, DisplayOrder)
 
 PK: (StatusCode).
 
@@ -364,7 +364,7 @@ Requirements: FR-04, FR-13; BR-06, BR-16.
 | ErrorCatalog | ErrorCode | ErrorClass (WARNING, RETRYABLE, REJECTED, CRITICAL), HttpStatus, UserMessage, CallerAction (Section 12.4). |
 | AuditedTable, AuditExcludedColumn | TableName; (TableName, ColumnName) | Which tables get a history table and how their rows roll up to a root record (an order line under its order); columns never copied into history (UserAccount.PasswordHash). |
 
-The metadata tables are themselves audited. Requirements: FR-24, FR-25.
+`IndicatorValue`, `WorkflowTransition`, `FormField`, and `RoleEntitlement` are audited like the business tables. Requirements: FR-24, FR-25.
 
 ### 7.5 History tables (replacing AuditLog)
 
@@ -452,11 +452,13 @@ Resolve other operations from the affected record and audit context under the sa
 
 ### 9.5 Audit design
 
-The final project replaces AuditLog with one history table per audited table, as the November 9 requirement asks. `AuditedTable` lists the audited tables, and the build step `database/01_schema/060_history_tables.py` generates, for each one: the history table (Section 7.5) with indexes on (root key, HistoryID), (ValidFrom, HistoryID), (ChangedByAccountID, ValidFrom), and (ChangeSource, ValidFrom); three AFTER triggers that open a version on insert, close the open version and open the next on an update that changes a value, and close it with a DELETE version on delete; two BEFORE triggers on the history table that reject any edit or delete except closing a version, even by the build account; and the audit grid views. The generator reads `information_schema` and applies only the differences, so it is safe to rerun: a new column on a table becomes a new column on its history table, and it never drops history columns.
+The final project replaces AuditLog with one history table per audited table, as the November 9 requirement asks. `AuditedTable` lists the audited tables, and the build step `database/01_schema/060_history_tables.py` generates, for each one: the history table (Section 7.5) with indexes on (root key, HistoryID), (ValidFrom, HistoryID), (ChangedByAccountID, ValidFrom), and (ChangeSource, ValidFrom); three AFTER triggers that open a version on insert, close the open version and open the next on an update that changes a value, and close it with a DELETE version on delete; two BEFORE triggers on the history table that reject any edit or delete except closing a version, even by the build account; and the audit grid views. The generator reads `information_schema` and applies only the differences, so it is safe to rerun: a new column on a table becomes a new column on its history table, and it never drops history columns (test T-94).
+
+Per-table history fits this system because the questions it has to answer are about one record or one table: who changed this order, what it looked like when it became ready, and what changed today for the warehouse sweep. A history table with the same typed columns answers each of them with an ordinary indexed query and can rebuild a record as of any moment, which the single AuditLog of part one, with its values stored as text, could not. The cost is one table and five triggers for each audited table, and the generator writes them.
 
 Each procedure sets the person (from the session), the change source, the request context, and the reason in session variables, and clears them at the end and in its exit handler; the triggers record those values with `SESSION_USER()` and `UTC_TIMESTAMP(6)`. A caller cannot preset the person, because `sp_begin_operation` overwrites the variables from the session.
 
-`v_audit_grid` turns versions into one row per changed attribute by joining each version to its previous version through `PrevHistoryID`. `v_audit_grid_lag` gives the same rows with `LAG()`, the form shown in the lecture; test T-65 checks that they agree. The screen uses the pointer form because of a measurement: for one record both are fast (3.0 against 4.0 ms), but for a time range the pointer form uses each table's ValidFrom index (26 ms for the intraday changes) while the `LAG()` form must window every record's whole history first (17.7 seconds). The views keep the root record's key in two typed columns, RootID for numeric keys and RootCode for codes; our first version mixed both in one column, which stopped MySQL from pushing the record filter into each table, and one order's timeline took 8.8 seconds instead of 2.7 ms.
+`v_audit_grid` turns versions into one row per changed attribute by joining each version to its previous version through `PrevHistoryID`. `v_audit_grid_lag` gives the same rows with `LAG()`, the form shown in the lecture; test T-65 checks that they agree. The screen uses the pointer form because of a measurement: for one record both are fast (2.4 against 4.0 ms), but for a time range the pointer form uses each table's ValidFrom index (27 ms for the intraday changes) while the `LAG()` form must window every record's whole history first (13.9 seconds). The views keep the root record's key in two typed columns, RootID for numeric keys and RootCode for codes; our first version mixed both in one column, which stopped MySQL from pushing the record filter into each table, and one order's timeline took 7.5 seconds instead of 2.9 ms.
 
 The record view rebuilds a record as of a time T from each of its tables' history with `ValidFrom <= T AND (ValidTo IS NULL OR ValidTo > T)`. Successful history commits with its change; a failed attempt is logged in `RejectedOperation` after the rollback, so the record survives it.
 
@@ -483,6 +485,7 @@ The record view rebuilds a record as of a time T from each of its tables' histor
 | `v_low_stock` | Join active Product and Inventory with AvailableQuantity <= LowStockThreshold. | RQ-02. |
 | `v_shipped_order_value` | One row per SHIPPED order with its dispatch time and calculated merchandise value. | RQ-03. |
 | `v_order_status_timeline` | An order's status versions for the customer timeline. | FR-06. |
+| `v_role_entitlement` | Each role with the screens, procedures, and reports it may use, in one SELECT. | SEC-03. |
 
 Order input line numbers are assigned from the submitted line sequence; locking uses ProductID order independently. Validate the JSON array structure and each product/quantity before writing.
 
@@ -496,16 +499,16 @@ Primary and unique keys provide the indexes stated in Section 6. Each foreign ke
 
 | Table | Index columns | Use | Measured without → with |
 | --- | --- | --- | --- |
-| OrderHeader | (SubmittedAt, OrderID) | Orders grid sort and keyset paging; dashboard day queries. | First page 60.6 → 1.2 ms; orders placed today 28.2 → 3.0 ms. |
-| OrderHeader | (CustomerID, SubmittedAt, OrderID) | Customer order history and its sort order. | 4.0 → 1.6 ms. |
-| OrderHeader | (StatusCode, SubmittedAt, OrderID) | Staff status-filtered orders and their counts. | Count of cancelled orders 18.1 → 1.2 ms. |
-| Shipment | (DispatchedAt, OrderID) | Shipped today on the dashboard; monthly shipped sales. | Shipped today 20.9 → 1.6 ms; one month of RQ-03 67.9 → 33.1 ms. |
-| Each history table | (root key, HistoryID) | One record's audit timeline; finding the open version in the triggers. | Order timeline 665 → 2.6 ms. |
-| Each history table | (ValidFrom, HistoryID); (ChangedByAccountID, ValidFrom); (ChangeSource, ValidFrom) | Audit trail date, person, and source filters. | Default audit view 3.8 ms. |
+| OrderHeader | (SubmittedAt, OrderID) | Orders grid sort and keyset paging; dashboard day queries. | First page 49.4 → 1.6 ms; orders placed today 18.2 → 1.8 ms. |
+| OrderHeader | (CustomerID, SubmittedAt, OrderID) | Customer order history and its sort order. | 4.9 → 1.2 ms. |
+| OrderHeader | (StatusCode, SubmittedAt, OrderID) | Staff status-filtered orders and their counts. | Count of cancelled orders 15.7 → 1.3 ms. |
+| Shipment | (DispatchedAt, OrderID) | Shipped today on the dashboard; monthly shipped sales. | Shipped today 18.2 → 1.7 ms. For a whole month of RQ-03 it gives no gain (43.1 → 45.9 ms): finding the month's shipments is cheap either way, and the time goes into joining their order lines. |
+| Each history table | (root key, HistoryID) | One record's audit timeline; finding the open version in the triggers. | Order timeline 541 → 3.3 ms. |
+| Each history table | (ValidFrom, HistoryID); (ChangedByAccountID, ValidFrom); (ChangeSource, ValidFrom) | Audit trail date, person, and source filters. | Default audit view 3.6 ms. |
 | Product | (CategoryCode, ProductCode) | Category filters on products. | Small table. |
 | RejectedOperation | (OccurredAt, RejectionID); (AccountID, OccurredAt) | Rejected operations grid. | Small table. |
 
-The measurements come from `docs/evidence/performance-study.md` (120,000 generated orders; each index made invisible for the "without" run). The study also changed one query: the orders grid's category filter is an EXISTS subquery that MySQL ran as a semijoin, collecting and sorting every matching order before taking one page (184 ms); asking for `NO_SEMIJOIN` lets it walk the (SubmittedAt, OrderID) index and stop when the page is full (2.0 ms).
+The measurements come from `docs/evidence/performance-study.md` (120,000 generated orders; each index made invisible for the "without" run). The study also changed one query: the orders grid's category filter is an EXISTS subquery that MySQL ran as a semijoin, collecting and sorting every matching order before taking one page (177 ms); asking for `NO_SEMIJOIN` lets it walk the (SubmittedAt, OrderID) index and stop when the page is full (2.3 ms).
 
 Indexes add storage and write cost. Use EXPLAIN and measured report queries to justify additions.
 
@@ -525,7 +528,7 @@ All reports use the FRD's role rules. UTC date filters use `timestamp >= start_d
 
 | Query | Tables/view and SQL features | Output and order |
 | --- | --- | --- |
-| RQ-01 | Orders grid (`app/grids.py`); detail joins OrderLine/Product and optional Shipment; scoped parameterized filters; status versions from OrderHeaderHistory. | Order reference, submitted time, status, value; customer reference/name for staff/admin only. Sort SubmittedAt DESC, OrderID DESC. Detail lines sort LineNumber; timeline sorts OccurredAt, AuditID. Display current product name with accepted quantities/prices and accepted address. |
+| RQ-01 | Orders grid (`app/grids.py`); detail joins OrderLine/Product and optional Shipment; scoped parameterized filters; status versions from OrderHeaderHistory. | Order reference, submitted time, status, value; customer reference/name for staff/admin only. Sort SubmittedAt DESC, OrderID DESC. Detail lines sort LineNumber; the status timeline sorts by HistoryID. Display current product name with accepted quantities/prices and accepted address. |
 | RQ-02 | v_low_stock; Product/Inventory JOIN and threshold WHERE. | Active code/name, available quantity, threshold. Sort AvailableQuantity ASC, ProductCode ASC. |
 | RQ-03 | v_shipped_order_value; date filter, GROUP BY dispatch year/month, COUNT and SUM. | One count/value per month in ascending month order; each order appears once. Unshipped/cancelled orders excluded. Empty range returns no month rows and overall count/value zero. |
 | RQ-04 | `v_audit_grid` (all history tables) joined to UserAccount; the order filter includes line and shipment changes; optional table, attribute, actor, source, and date filters; the record as of a time from the history tables. | Event, actor, UTC time, context, reason and prior/new values, sorted by time and version. |
@@ -536,17 +539,19 @@ The line aggregation occurs before any join to audit history, so multiple lines 
 
 The validation query for missing required children uses `NOT EXISTS`, such as finding an OrderHeader with no OrderLine.
 
-Grids are whitelists in `app/grids.py`: the server builds the WHERE clause only from the filters a grid defines, binds every value, and matches text prefixes literally. Scrolling grids use keyset paging: the next page starts after the sort key of the last row the browser holds, so page 2,000 costs the same as page 1 (1.5 ms against 270 ms with OFFSET). The audit grid is a search screen with numbered pages and a depth cap. Counts are a separate request, cached for 30 seconds.
+Grids are whitelists in `app/grids.py`: the server builds the WHERE clause only from the filters a grid defines, binds every value, and matches text prefixes literally. Scrolling grids use keyset paging: the next page starts after the sort key of the last row the browser holds, so page 2,000 costs the same as page 1 (1.5 ms against 211 ms with OFFSET). The audit grid is a search screen with numbered pages and a depth cap. Counts are a separate request, cached for 30 seconds.
 
 ### 11.1 Performance and growth
 
+Our target is the generated volume, 120,000 orders over 18 months (about 440,000 rows, plus their history), with eight people writing at the same time. The study measures each workload below at that size.
+
 | Workload | Design | Measured (`docs/evidence/performance-study.md`) |
 | --- | --- | --- |
-| Reads | Bound list pages; use stable sort keys and indexed filters. Capture EXPLAIN for customer history, staff status filters, monthly sales, and order audit history; the Control page shows the same plans live (FR-29). | Every grid's first page and filters in 1.2 to 3.0 ms; page 2,000 in 1.5 ms; an order's audit timeline 2.7 ms; the dashboard 97 ms end to end. |
-| Updates and deletes | Use keyed row updates in short transactions. Use cancellation/deactivation for business history; runtime deletion is denied. Authorized fixture cleanup occurs only in a disposable test database. | One order action p50 8.3 ms while eight customers order at once. |
-| Large batches | Process sample-data loads in bounded committed batches. Each business order and its audits remain one indivisible transaction. Report counts and elapsed time. | 439,513 rows generated in 59 s; 300 orders through the procedure on one connection at 297 per second. |
-| High transaction volume | Exercise simultaneous requests using separate connections, especially the same stock row and order. Measure throughput, lock waits, deadlocks, and final invariants; avoid holding locks during page rendering. | Eight connections: 601 orders per second, p95 25.4 ms, no deadlocks; eight connections competing for 200 units sold exactly 200; all invariants 0 afterwards. |
-| Large extracts | Apply authorization/date limits, stream or page results, and use a consistent read snapshot when an extract must represent one point in time. Measure returned rows, elapsed time, and memory use. | The first warehouse sweep extracts 546,000 history rows in one snapshot and publishes in 6.3 s; an incremental sweep of about 1,000 rows takes 0.9 s. Quarterly revenue and profit takes 705 ms on MySQL and 15 ms on the warehouse. |
+| Reads | Bound list pages; use stable sort keys and indexed filters. Capture EXPLAIN for customer history, staff status filters, monthly sales, and order audit history; the Control page shows the same plans live (FR-29). | Every grid's first page and filters in 1.0 to 2.2 ms; page 2,000 in 1.5 ms; an order's audit timeline 2.9 ms; the dashboard 88 ms end to end. |
+| Updates and deletes | Use keyed row updates in short transactions. Use cancellation/deactivation for business history; runtime deletion is denied. Authorized fixture cleanup occurs only in a disposable test database. | One order action p50 9.6 ms while eight customers order at once. |
+| Large batches | Process sample-data loads in bounded committed batches. Each business order and its audits remain one indivisible transaction. Report counts and elapsed time. | 439,550 rows generated in 61 s; 300 orders through the procedure on one connection at 244 per second. |
+| High transaction volume | Exercise simultaneous requests using separate connections, especially the same stock row and order. Measure throughput, lock waits, deadlocks, and final invariants; avoid holding locks during page rendering. | Eight connections: 519 orders per second, p95 29.0 ms, no deadlocks; eight connections competing for 200 units sold exactly 200; all invariants 0 afterwards. |
+| Large extracts | Apply authorization/date limits, stream or page results, and use a consistent read snapshot when an extract must represent one point in time. Measure returned rows, elapsed time, and memory use. | The first warehouse sweep extracts 546,000 history rows in one snapshot and publishes in 6.0 s; an incremental sweep of about 1,000 rows takes 0.8 s. Quarterly revenue and profit takes 615 ms on MySQL and 17 ms on the warehouse. |
 
 Accommodate growth by tuning measured queries, indexes, page sizes, and host resources.
 
@@ -604,13 +609,15 @@ Every error code is a row of `ErrorCatalog` with one of four classes, an HTTP st
 | REJECTED | The request must be corrected. | 400, 401, 403, 404, 409 | Fix the input, sign in, or refresh a stale page; a conflict can be retried once the cause is resolved. | `invalid:*`, `unauthenticated`, `forbidden:*`, `not_found:*`, `conflict:*` |
 | CRITICAL | A rule was broken or something unexpected failed; the change was rolled back. | 500 | Stop and report it with the reference. | `mysql:3819`, `mysql:1452`, `unexpected` |
 
+Four codes do not follow the table: `forbidden:history_is_append_only` is CRITICAL with status 403, and `conflict:transition`, `conflict:transition_result`, and `conflict:shipment_status` are CRITICAL rather than REJECTED, because they mean a change went around the workflow, not that a page was out of date.
+
 The lookup tries the exact code, then the prefix before the colon, then `unexpected`, so a new detailed code still gets a sensible class.
 
 ## 13. Test plan and acceptance criteria
 
 Use a disposable database with fictional accounts for each role, including two customers/staff, active/inactive products, boundary stock levels, all order statuses, and dispatches at date/month boundaries. The $55 order contains two $20 units and one $15 unit; another shipped order worth $40 gives $95 total.
 
-Results for version 1.6 are in `docs/evidence/test-results.txt`: a fresh build of the release tag followed by the database (94 checks), application (68), warehouse (22), and build (13) suites in `tests/`. The performance study (T-50) is in `docs/evidence/performance-study.md`. Server crash recovery (T-44) and backup restoration (T-45) need control of the MySQL server, so they run on their own (`tests/test_crash_recovery.py`, `tests/test_backup_restore.py`); their results are in `docs/evidence/crash-recovery.txt` and `docs/evidence/backup-restore.txt`. Part one's results are in `docs/evidence/database-verification.txt`. Record setup, SQL/HTTP action, expected/actual result, pass/fail, and query/log evidence for every test and parameter variant. Use an isolated identity for constraint tests and the actual runtime identity for permission tests. Inject failures only in the disposable environment.
+Results for version 1.7 are in `docs/evidence/test-results.txt`: a fresh build of the release tag followed by the database (96 checks), application (70), warehouse (22), and build (13) suites in `tests/`. Each PASS line there is the actual result of the test with that ID; the SQL, procedure calls, and HTTP requests it ran are in the named suite. The performance study (T-50) is in `docs/evidence/performance-study.md`. Server crash recovery (T-44) and backup restoration (T-45) need control of the MySQL server, so they run on their own (`tests/test_crash_recovery.py`, `tests/test_backup_restore.py`); their results are in `docs/evidence/crash-recovery.txt` and `docs/evidence/backup-restore.txt`. Part one's results are in `docs/evidence/database-verification.txt`. Record setup, SQL/HTTP action, expected/actual result, pass/fail, and query/log evidence for every test and parameter variant. Use an isolated identity for constraint tests and the actual runtime identity for permission tests. Inject failures only in the disposable environment.
 
 | Test | FRD acceptance | Action | Expected result |
 | --- | --- | --- | --- |
@@ -707,12 +714,13 @@ Results for version 1.6 are in `docs/evidence/test-results.txt`: a fresh build o
 | T-91 | AC-21 | Open the Control page as staff and as an administrator; request every listed plan and one that is not listed. | Staff refused; every listed plan returned (the `LAG()` plan without running it); the unlisted query refused. |
 | T-92 | AC-21 | Run the direct writes. | Both refused by MySQL with error 1142; the price and the history rows unchanged. |
 | T-93 | AC-21 | Call the workflow procedure as the administrator for a pending order. | Refused with `forbidden`; the order still PENDING; the attempt in RejectedOperation with the request's reference. |
+| T-94 | AC-07, AC-14 | Add a column to an audited table on a built database, and run the history table generator twice. | The history table, its triggers, and the audit views gain the column; the second run finds nothing to do; the recorded versions are kept, and the next change records the new column. |
 
 ## 14. Requirement traceability
 
 | Requirement | Main data/objects | Enforcement/design | Test evidence |
 | --- | --- | --- | --- |
-| FR-01 | UserAccount, Role | Session, active/role checks; Section 12. | T-07 through T-09, T-30, T-46. |
+| FR-01 | UserAccount, Role | Session, active/role checks; Section 12. | T-07 through T-09, T-30, T-46, T-52, T-64, T-66, T-76. |
 | FR-02 | UserAccount, Customer, account procedures, history tables | Fixed role; shared profile key; audited atomic changes. | T-03 through T-09. |
 | FR-03 | Product, Inventory, product procedures | Unique code; valid prices; one inventory row; deactivation. | T-03, T-05, T-15, T-16. |
 | FR-04 | Inventory, StockAdjustment, sp_adjust_stock | Locked signed change; reason; scoped reference/result. | T-17, T-18, T-33 through T-38. |
@@ -724,7 +732,7 @@ Results for version 1.6 are in `docs/evidence/test-results.txt`: a fresh build o
 | FR-11 | Shipment, history tables, sp_order_action | Allowed fields only; reason; immutable dispatch time. | T-29. |
 | FR-12 | All write procedures and InnoDB tables | Exception rollback including successful audits. | T-19, T-20, T-24, T-32. |
 | FR-13 | Scoped UQs, row locks, procedure reference checks | Replay/content conflict; serialization. | T-33 through T-39, T-43. |
-| FR-14 | History tables, generated capture triggers | Versions with actor, database account, context, and time; append-only; atomic with the change. | T-06, T-10, T-16, T-17, T-20, T-49, T-53, T-63, T-65. |
+| FR-14 | History tables, generated capture triggers | Versions with actor, database account, context, and time; append-only; atomic with the change. | T-06, T-10, T-16, T-17, T-20, T-49, T-53, T-63, T-65, T-94. |
 | FR-15 | v_audit_grid, history tables, UserAccount, RQ-04 | Administrator-only history, filters, and record as of a time. | T-31, T-49, T-77. |
 | FR-16 | v_order_value, v_shipped_order_value, RQ-03 | One order value before monthly aggregation. | T-41, T-42. |
 | FR-17 | v_low_stock, RQ-02 | Active products at/below threshold. | T-40, T-42. |
@@ -739,13 +747,13 @@ Results for version 1.6 are in `docs/evidence/test-results.txt`: a fresh build o
 | FR-27 | Reporting database, `warehouse/reports.py`, `warehouse/powerbi_pull.py` | Section 11.2. | T-87, T-89. |
 | FR-28 | `tools/generate_data.py`, `tools/simulate_activity.py` | Batched backfill with invariant checks. | `docs/evidence/data-generation.txt`; T-50. |
 | FR-29 | Control page (`app/control.py`), `RoleEntitlement` CONTROL row, SHOW VIEW on the audit views | Fixed statements only; plans through the application account. | T-91 through T-93. |
-| SEC-01 through SEC-03 | Sessions, UserAccount, procedures/scoped queries | Current identity, role, active state, and ownership. | T-06 through T-09, T-28, T-30, T-51. |
-| SEC-04, SEC-05 | Password library, TLS, runtime/definer grants | Protected secrets/sessions; restricted writes/history. | T-08, T-31, T-45, T-51; inspect hashes, cookies, TLS and grants. |
+| SEC-01 through SEC-03 | Sessions, UserAccount, procedures/scoped queries | Current identity, role, active state, and ownership. | T-06 through T-09, T-28, T-30, T-51, T-52, T-54, T-57, T-67. |
+| SEC-04, SEC-05 | Password library, TLS, runtime/definer grants | Protected secrets/sessions; restricted writes/history. | T-08, T-31, T-45, T-51, T-75; inspect hashes, cookies, TLS and grants. |
 | SEC-06, SEC-07 | RejectedOperation, ErrorCatalog, validation, bound parameters, CSRF | Safe errors and protected input handling. | T-07, T-19, T-44, T-46, T-62, T-74. |
 | C-01 through C-03 | README, docs, scripts, manifest and release tag | Section 3 and Section 10.3. | T-47, T-48; compare documented versions and schema/ERD. |
 | C-04, C-05 | Trigger, reports, indexes, architecture/API/wireframes | Sections 4, 8, 10 and 11. | T-23, T-32, T-50, T-51; inspect SQL feature and diagram coverage. |
 
-The final demonstration uses the same test IDs and saves its executed SQL/HTTP actions, query results, build logs, and performance plans under `docs/evidence/`.
+The final demonstration uses the same test IDs. The executed results, build log, performance plans, and screenshots are in `docs/evidence/`.
 
 ## 15. Revision history
 
@@ -755,5 +763,6 @@ The final demonstration uses the same test IDs and saves its executed SQL/HTTP a
 | 1.4 | November 26, 2026 | Final project: database-issued sessions and the database clock in every procedure (Sections 9.2, 12.2); per-table history tables replacing AuditLog (Sections 7.5, 9.5); metadata tables, workflow procedure, and error catalog (Sections 4.3, 7.4, 12.4); web application API (Section 4.2); warehouse and reporting design (Section 11.2); measured indexes and performance (Sections 10.2, 11.1); tests T-52 to T-90 and traceability for FR-22 to FR-28. |
 | 1.5 | November 27, 2026 | Control page with database checks (Section 4.2, FR-29): query plans, refused direct writes, and a refused workflow action; SHOW VIEW on the audit views (Section 12.1); tests T-91 to T-93. Architecture and wireframes redrawn from the part one drawing (Section 4.1). |
 | 1.6 | December 2, 2026 | The remaining planned tests are automated (T-06, T-16, T-21, T-38, T-40, T-43, T-47), and T-25 now checks that the dispatch time comes from the database clock. The low-stock list is sorted as RQ-02 says, and a connection lost in the middle of a change now answers `unconfirmed`, as Section 12.4 describes. |
+| 1.7 | December 4, 2026 | An upgrade in place: test T-94 and a demo step add a column to a populated database, and the history table generator brings its history table along (Section 9.5). Orders to a country without a state list are accepted, and malformed grid requests are refused with 400. Corrections to the relational schema, the audited metadata tables, the RQ-01 timeline, the error-class exceptions (Section 12.4), and the traceability matrix. |
 
 Responses to the professor's midterm questions are in [MidtermFeedback.md](MidtermFeedback.md).
